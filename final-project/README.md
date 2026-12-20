@@ -11,7 +11,8 @@ A toggleable Staff CMS side panel for our team's MercyMed website (Team 6, https
 Two ways to edit:
 
 - **Direct Edit (0 AI tokens):** click any cool-blue dashed box (dashed = editable, hover = Edit, solid = selected) and use the form in the side panel.
-- **Ask AI in Plain English:** the Antigravity SDK (`model="gemini-2.5-flash"`) proposes a change. You see a **Preview** first, then **Approve & Save** or **Discard**. Nothing is saved before you approve.
+- **Ask AI in Plain English:** the Antigravity SDK (`model="gemini-3.5-flash-lite"`) proposes a change. You see a **Preview** first, then **Approve & Save** or **Discard**. Nothing is saved before you approve.
+  - Why not `gemini-2.5-flash` (the model in FuMing's starter prompt)? Google no longer gives it to new API keys: it answers "404 … no longer available to new users" and suggests `gemini-3.5-flash-lite`. So `app.py` uses `gemini-3.5-flash-lite`, the lightest free model. The model name is one line in `app.py` (`MODEL_NAME`).
 
 The Python server checks every change again. It blocks fake times, fake dates (`2026-02-30`), negative prices, empty required fields, and text with HTML tags like `<script>` or `javascript:` links. Editing one section never changes another section.
 

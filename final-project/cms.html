@@ -78,7 +78,7 @@
       <div class="ai-box">
         <div class="ai-box-head">
           <p class="ai-box-title">Ask AI in Plain English</p>
-          <span class="badge badge-blue" id="aiBadge">gemini-2.5-flash</span>
+          <span class="badge badge-blue" id="aiBadge">gemini-3.5-flash-lite</span>
         </div>
         <p class="ai-help">AI proposes edits for Preview first. Nothing saves until you click Approve &amp; Save.</p>
         <textarea class="ai-textarea" id="aiPromptInput" placeholder="Example: Change Saturday hours to 09:00-15:00, Set Ultrasound price to 1500, or Add FAQ Do you accept walk-ins? Yes."></textarea>
@@ -346,7 +346,7 @@
       var savedState = { openingHours: [], team: [], services: [], faq: [], announcements: [] };
       var pendingProposal = null;
       var appMode = "offline";
-      var modelName = "gemini-2.5-flash";
+      var modelName = "gemini-3.5-flash-lite";
       var aiReady = false;
       var activeTab = "hours";
       var panelOpen = true;
@@ -1239,7 +1239,7 @@
               return;
             }
             appMode = data.mode || "offline";
-            modelName = data.model || "gemini-2.5-flash";
+            modelName = data.model || "gemini-3.5-flash-lite";
             aiReady = !!data.aiReady;
             savedState = data.state || { openingHours: [], team: [], services: [], faq: [], announcements: [] };
             el("storageNote").textContent = data.storage === "supabase"

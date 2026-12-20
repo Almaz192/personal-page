@@ -15,7 +15,7 @@ Storage:
   - Otherwise it falls back to the local file cms_data.json.
 
 Modes:
-  - Live AI mode (default): Uses the Google Antigravity Python SDK with model="gemini-2.5-flash".
+  - Live AI mode (default): Uses the Google Antigravity Python SDK with model="gemini-3.5-flash-lite".
   - Offline mode (--offline): Uses a deterministic local plain-English parser (0 tokens, no API key).
 
 The team site:
@@ -49,7 +49,9 @@ from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_FILE = BASE_DIR / "cms_data.json"
-MODEL_NAME = "gemini-2.5-flash"
+# FuMing's starter prompt names gemini-2.5-flash, but Google no longer gives that model to new
+# API keys (it answers 404 and suggests gemini-3.5-flash-lite), so we use the lightest free model.
+MODEL_NAME = "gemini-3.5-flash-lite"
 
 # Supabase settings: one table, one row that holds the whole CMS state as JSON
 SUPABASE_TABLE = "cms_state"
@@ -1108,7 +1110,7 @@ def propose_offline(prompt: str, current_state: dict[str, Any]) -> dict[str, Any
 
 
 # ---------------------------------------------------------------------------
-# Live Antigravity SDK AI proposal engine (model="gemini-2.5-flash")
+# Live Antigravity SDK AI proposal engine (model="gemini-3.5-flash-lite")
 # ---------------------------------------------------------------------------
 
 AI_SYSTEM_PROMPT = """You are the MercyMed Staff CMS assistant.
@@ -1242,7 +1244,7 @@ def propose_with_ai(prompt: str, current_state: dict[str, Any]) -> dict[str, Any
             "model": MODEL_NAME,
             "error": (
                 "GEMINI_API_KEY environment variable is missing. Set GEMINI_API_KEY for live "
-                "gemini-2.5-flash mode, or restart with `python3 app.py --offline`."
+                "gemini-3.5-flash-lite mode, or restart with `python3 app.py --offline`."
             ),
         }
 
