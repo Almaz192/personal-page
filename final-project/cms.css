@@ -441,8 +441,5 @@ html, body {
     width: 100%;
     align-items: stretch;
   }
-  .tab-row { flex-wrap: wrap; }
-  .tab-btn { flex: 1 1 30%; }
-  .btn { width: 100%; }
-  .add-row .btn, .legend-row .legend-pill { width: auto; }
+  .topbar-actions .btn, .preview-banner-actions .btn, .ai-actions .btn, .proposal-btns .btn, .editor-actions .btn { width: 100%; }
 }
