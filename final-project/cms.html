@@ -479,9 +479,12 @@
         panelOpen = open;
         if (open) {
           el("cmsPanel").classList.remove("is-hidden");
+          document.body.classList.remove("clean-view");
           el("togglePanelBtn").textContent = "Hide Staff CMS";
         } else {
           el("cmsPanel").classList.add("is-hidden");
+          // Panel closed: show the site the way visitors see it, with no edit borders or pills
+          document.body.classList.add("clean-view");
           el("togglePanelBtn").textContent = "Open Staff CMS";
         }
       }
@@ -732,6 +735,7 @@
       function onSitePreviewClick(event) {
         var link = event.target.closest("a, button, summary");
         if (link) { event.preventDefault(); }
+        if (!panelOpen) { return; }
         var node = event.target.closest(".cms-editable");
         if (!node) { return; }
         var section = node.getAttribute("data-cms-section");
