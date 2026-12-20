@@ -12,15 +12,15 @@
     <div class="preview-pane">
       <div class="topbar">
         <div class="brand-group">
-          <div class="brand-mark">M</div>
+          <img class="brand-logo" src="/images/logo/mercymed-emblem.svg" alt="MercyMed logo">
           <div class="brand-text">
-            <p class="brand-title">MERCY<span class="brand-accent">MED</span> Staff CMS</p>
-            <p class="brand-subtitle">Tunguch microdistrict, Bishkek · 5 editable sections</p>
+            <p class="brand-title">MercyMed Staff CMS</p>
+            <p class="brand-subtitle">Edit the clinic website in your browser, no code needed</p>
           </div>
         </div>
         <div class="topbar-actions">
           <span class="status-chip" id="modeChip">Loading mode...</span>
-          <button type="button" class="btn btn-blue" id="togglePanelBtn">Hide Staff CMS</button>
+          <button type="button" class="btn btn-primary" id="togglePanelBtn">Hide Staff CMS</button>
         </div>
       </div>
 
@@ -31,7 +31,7 @@
             <p class="preview-banner-sub" id="previewBannerSub">Review highlighted cool-blue items below before approving.</p>
           </div>
           <div class="preview-banner-actions">
-            <button type="button" class="btn btn-blue btn-sm" id="bannerApproveBtn">Approve &amp; Save</button>
+            <button type="button" class="btn btn-primary btn-sm" id="bannerApproveBtn">Approve &amp; Save</button>
             <button type="button" class="btn btn-sm" id="bannerDiscardBtn">Discard</button>
           </div>
         </div>
@@ -44,17 +44,17 @@
           <div class="legend-row">
             <span class="legend-pill legend-dashed">Dashed = Editable</span>
             <span class="legend-pill legend-solid">Solid = Selected</span>
-            <a class="legend-pill" href="/en/" target="_blank">Open live site</a>
+            <a class="legend-pill legend-link" href="/en/" target="_blank">Open live site</a>
           </div>
         </div>
 
         <!-- Quick "add" buttons for the 5 sections -->
         <div class="add-row">
-          <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddHoursBtn">+ Hours Row</button>
-          <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddTeamBtn">+ Team Member</button>
-          <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddServicesBtn">+ Service</button>
-          <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddFaqBtn">+ Question</button>
-          <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddAnnouncementsBtn">+ Announcement</button>
+          <button type="button" class="btn btn-line btn-sm" id="previewAddHoursBtn">+ Hours Row</button>
+          <button type="button" class="btn btn-line btn-sm" id="previewAddTeamBtn">+ Team Member</button>
+          <button type="button" class="btn btn-line btn-sm" id="previewAddServicesBtn">+ Service</button>
+          <button type="button" class="btn btn-line btn-sm" id="previewAddFaqBtn">+ Question</button>
+          <button type="button" class="btn btn-line btn-sm" id="previewAddAnnouncementsBtn">+ Announcement</button>
         </div>
 
         <!-- The team's MercyMed home page, filled with the CMS content by app.py -->
@@ -68,45 +68,60 @@
     <div class="cms-panel" id="cmsPanel">
       <div class="panel-head">
         <div class="panel-head-text">
-          <h3 class="panel-title">Staff CMS Panel</h3>
-          <p class="panel-subtitle">Hours, Team, Services, FAQ &amp; Announcements</p>
+          <h3 class="panel-title">Staff CMS</h3>
+          <p class="panel-subtitle">5 sections: Hours, Team, Services, FAQ, Announcements</p>
         </div>
         <button type="button" class="btn btn-sm" id="closePanelBtn">Hide</button>
+      </div>
+
+      <!-- Short guide so staff know what to do first -->
+      <div class="howto-box">
+        <p class="howto-title">How it works</p>
+        <ul class="howto-list">
+          <li class="howto-step"><span class="step-num">1</span><span class="step-text">On the website, click any block with a <span class="step-blue">dashed blue border</span>: opening hours, a doctor, a service, a question or an announcement.</span></li>
+          <li class="howto-step"><span class="step-num">2</span><span class="step-text">Change it in the form under "Edit by hand" and press <span class="step-strong">Save</span>. The site updates at once (0 AI tokens).</span></li>
+          <li class="howto-step"><span class="step-num">3</span><span class="step-text">Or write the change in plain English in "Ask AI". Check the preview on the site, then press <span class="step-strong">Approve &amp; Save</span> or <span class="step-strong">Discard</span>.</span></li>
+        </ul>
       </div>
 
       <!-- Ask AI in Plain English box at TOP of side panel -->
       <div class="ai-box">
         <div class="ai-box-head">
           <p class="ai-box-title">Ask AI in Plain English</p>
-          <span class="badge badge-blue" id="aiBadge">gemini-3.5-flash-lite</span>
+          <span class="badge badge-soft" id="aiBadge">gemini-3.5-flash-lite</span>
         </div>
-        <p class="ai-help">AI proposes edits for Preview first. Nothing saves until you click Approve &amp; Save.</p>
-        <textarea class="ai-textarea" id="aiPromptInput" placeholder="Example: Change Saturday hours to 09:00-15:00, Set Ultrasound price to 1500, or Add FAQ Do you accept walk-ins? Yes."></textarea>
+        <p class="ai-help">Describe one change. The AI shows it on the site as a preview first, and nothing is saved until you approve it.</p>
+        <textarea class="ai-textarea" id="aiPromptInput" placeholder="For example: Change Saturday hours to 10:00-14:30"></textarea>
+
+        <p class="chip-label">Try an example (click to fill the box):</p>
         <div class="ai-chips">
-          <button type="button" class="chip-btn" data-prompt="Change Saturday hours to 09:00-15:00">Sat 09:00-15:00</button>
+          <button type="button" class="chip-btn" data-prompt="Change Saturday hours to 10:00-14:30">Saturday 10:00-14:30</button>
           <button type="button" class="chip-btn" data-prompt="Close Sunday">Close Sunday</button>
-          <button type="button" class="chip-btn" data-prompt="Add Public Holidays closed">Add Holiday</button>
-          <button type="button" class="chip-btn" data-prompt="Set Monday hours to 27:00-18:00">Test 27:00 block</button>
-          <button type="button" class="chip-btn" data-prompt="Add Aida Sultanova, Pediatrician, Speaks Kyrgyz, Russian">Add Dr. Aida</button>
-          <button type="button" class="chip-btn" data-prompt="Set Ultrasound price to 1500">Ultrasound 1500 som</button>
-          <button type="button" class="chip-btn" data-prompt="Set Ultrasound price to -500">Test -500 block</button>
-          <button type="button" class="chip-btn" data-prompt="Add FAQ Do you accept walk-ins? Yes, during opening hours.">Add FAQ</button>
-          <button type="button" class="chip-btn" data-prompt="Post announcement Holiday hours: Closed on January 1 on 2026-12-28 until 2027-01-02">Add Announcement</button>
-          <button type="button" class="chip-btn" data-prompt="Add FAQ &lt;script&gt;alert(1)&lt;/script&gt;? test">Test script block</button>
+          <button type="button" class="chip-btn" data-prompt="Set Ultrasound price to 1500">Ultrasound price 1500 som</button>
+          <button type="button" class="chip-btn" data-prompt="Add Aida Sultanova, Pediatrician, Speaks Kyrgyz, Russian">Add a doctor</button>
+          <button type="button" class="chip-btn" data-prompt="Add FAQ Do you accept walk-ins? Yes, during opening hours.">Add a question</button>
+          <button type="button" class="chip-btn" data-prompt="Post announcement Holiday hours: Closed on January 1 on 2026-12-28 until 2027-01-02">Add an announcement</button>
+        </div>
+
+        <p class="chip-label">Safety checks (these are blocked on purpose):</p>
+        <div class="ai-chips">
+          <button type="button" class="chip-btn chip-test" data-prompt="Set Monday hours to 27:00-18:00">Fake time 27:00</button>
+          <button type="button" class="chip-btn chip-test" data-prompt="Set Ultrasound price to -500">Negative price</button>
+          <button type="button" class="chip-btn chip-test" data-prompt="Add FAQ &lt;script&gt;alert(1)&lt;/script&gt;? test">Hidden code</button>
         </div>
         <div class="ai-actions">
           <span class="field-hint" id="aiModeHint">Preview before save</span>
-          <button type="button" class="btn btn-blue btn-sm" id="aiProposeBtn">Propose Edit</button>
+          <button type="button" class="btn btn-primary btn-sm" id="aiProposeBtn">Preview Change</button>
         </div>
 
         <div class="alert alert-error is-hidden" id="aiErrorBox"></div>
 
         <div class="ai-proposal is-hidden" id="aiProposalBox">
-          <p class="ai-proposal-title">Proposed Preview Ready</p>
+          <p class="ai-proposal-title">Preview ready: look at the site on the left</p>
           <p class="ai-proposal-summary" id="aiProposalSummary"></p>
           <ul class="diff-list" id="aiDiffList"></ul>
           <div class="proposal-btns">
-            <button type="button" class="btn btn-blue btn-sm" id="aiApproveBtn">Approve &amp; Save</button>
+            <button type="button" class="btn btn-primary btn-sm" id="aiApproveBtn">Approve &amp; Save</button>
             <button type="button" class="btn btn-sm" id="aiDiscardBtn">Discard</button>
           </div>
         </div>
@@ -118,23 +133,23 @@
       <!-- Direct Clicks Section (0 tokens) -->
       <div class="direct-section">
         <div class="direct-head">
-          <p class="direct-title">Direct Edit</p>
-          <span class="badge badge-green">0 tokens</span>
+          <p class="direct-title">Edit by hand</p>
+          <span class="badge badge-soft">0 AI tokens</span>
         </div>
 
         <div class="tab-row">
-          <button type="button" class="tab-btn is-active" id="tabHoursBtn">Opening Hours</button>
-          <button type="button" class="tab-btn" id="tabTeamBtn">Team Cards</button>
+          <button type="button" class="tab-btn is-active" id="tabHoursBtn">Hours</button>
+          <button type="button" class="tab-btn" id="tabTeamBtn">Team</button>
           <button type="button" class="tab-btn" id="tabServicesBtn">Services</button>
           <button type="button" class="tab-btn" id="tabFaqBtn">FAQ</button>
-          <button type="button" class="tab-btn" id="tabAnnouncementsBtn">Announcements</button>
+          <button type="button" class="tab-btn" id="tabAnnouncementsBtn" title="Announcements">News</button>
         </div>
 
         <!-- Hours Picker -->
         <div class="direct-section" id="hoursSectionPane">
           <div class="direct-head">
             <span class="field-hint">Click a row below or on the left preview</span>
-            <button type="button" class="btn btn-ghost-blue btn-sm" id="panelAddHoursBtn">+ Add Row</button>
+            <button type="button" class="btn btn-line btn-sm" id="panelAddHoursBtn">+ Add Row</button>
           </div>
           <ul class="picker-list" id="panelHoursPicker"></ul>
 
@@ -172,7 +187,7 @@
 
             <div class="editor-actions">
               <div class="editor-actions-left">
-                <button type="button" class="btn btn-amber btn-sm" id="hrsSaveBtn">Save Row</button>
+                <button type="button" class="btn btn-primary btn-sm" id="hrsSaveBtn">Save Row</button>
                 <button type="button" class="btn btn-sm" id="hrsCancelBtn">Clear</button>
               </div>
               <button type="button" class="btn btn-danger btn-sm is-hidden" id="hrsRemoveBtn">Remove</button>
@@ -184,7 +199,7 @@
         <div class="direct-section is-hidden" id="teamSectionPane">
           <div class="direct-head">
             <span class="field-hint">Click a card below or on the left preview</span>
-            <button type="button" class="btn btn-ghost-blue btn-sm" id="panelAddTeamBtn">+ Add Member</button>
+            <button type="button" class="btn btn-line btn-sm" id="panelAddTeamBtn">+ Add Member</button>
           </div>
           <ul class="picker-list" id="panelTeamPicker"></ul>
 
@@ -220,7 +235,7 @@
 
             <div class="editor-actions">
               <div class="editor-actions-left">
-                <button type="button" class="btn btn-amber btn-sm" id="tmSaveBtn">Save Card</button>
+                <button type="button" class="btn btn-primary btn-sm" id="tmSaveBtn">Save Card</button>
                 <button type="button" class="btn btn-sm" id="tmCancelBtn">Clear</button>
               </div>
               <button type="button" class="btn btn-danger btn-sm is-hidden" id="tmRemoveBtn">Remove</button>
@@ -232,7 +247,7 @@
         <div class="direct-section is-hidden" id="servicesSectionPane">
           <div class="direct-head">
             <span class="field-hint">Click a service below or on the left preview</span>
-            <button type="button" class="btn btn-ghost-blue btn-sm" id="panelAddServicesBtn">+ Add Service</button>
+            <button type="button" class="btn btn-line btn-sm" id="panelAddServicesBtn">+ Add Service</button>
           </div>
           <ul class="picker-list" id="panelServicesPicker"></ul>
 
@@ -257,7 +272,7 @@
             <div class="alert alert-error is-hidden" id="svcValidationError"></div>
             <div class="editor-actions">
               <div class="editor-actions-left">
-                <button type="button" class="btn btn-amber btn-sm" id="svcSaveBtn">Save Service</button>
+                <button type="button" class="btn btn-primary btn-sm" id="svcSaveBtn">Save Service</button>
                 <button type="button" class="btn btn-sm" id="svcCancelBtn">Clear</button>
               </div>
               <button type="button" class="btn btn-danger btn-sm is-hidden" id="svcRemoveBtn">Remove</button>
@@ -269,7 +284,7 @@
         <div class="direct-section is-hidden" id="faqSectionPane">
           <div class="direct-head">
             <span class="field-hint">Click a question below or on the left preview</span>
-            <button type="button" class="btn btn-ghost-blue btn-sm" id="panelAddFaqBtn">+ Add Question</button>
+            <button type="button" class="btn btn-line btn-sm" id="panelAddFaqBtn">+ Add Question</button>
           </div>
           <ul class="picker-list" id="panelFaqPicker"></ul>
 
@@ -286,7 +301,7 @@
             <div class="alert alert-error is-hidden" id="faqValidationError"></div>
             <div class="editor-actions">
               <div class="editor-actions-left">
-                <button type="button" class="btn btn-amber btn-sm" id="faqSaveBtn">Save Question</button>
+                <button type="button" class="btn btn-primary btn-sm" id="faqSaveBtn">Save Question</button>
                 <button type="button" class="btn btn-sm" id="faqCancelBtn">Clear</button>
               </div>
               <button type="button" class="btn btn-danger btn-sm is-hidden" id="faqRemoveBtn">Remove</button>
@@ -298,7 +313,7 @@
         <div class="direct-section is-hidden" id="announcementsSectionPane">
           <div class="direct-head">
             <span class="field-hint">Click an announcement below or on the left preview</span>
-            <button type="button" class="btn btn-ghost-blue btn-sm" id="panelAddAnnouncementsBtn">+ Add Announcement</button>
+            <button type="button" class="btn btn-line btn-sm" id="panelAddAnnouncementsBtn">+ Add Announcement</button>
           </div>
           <ul class="picker-list" id="panelAnnouncementsPicker"></ul>
 
@@ -326,7 +341,7 @@
             <div class="alert alert-error is-hidden" id="annValidationError"></div>
             <div class="editor-actions">
               <div class="editor-actions-left">
-                <button type="button" class="btn btn-amber btn-sm" id="annSaveBtn">Save Announcement</button>
+                <button type="button" class="btn btn-primary btn-sm" id="annSaveBtn">Save Announcement</button>
                 <button type="button" class="btn btn-sm" id="annCancelBtn">Clear</button>
               </div>
               <button type="button" class="btn btn-danger btn-sm is-hidden" id="annRemoveBtn">Remove</button>
@@ -1184,7 +1199,7 @@
         })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
-            el("aiProposeBtn").textContent = "Propose Edit";
+            el("aiProposeBtn").textContent = "Preview Change";
             if (!res.ok || !res.data.ok) {
               showAlert("aiErrorBox", res.data.error || "Proposal blocked.");
               return;
@@ -1193,7 +1208,7 @@
             renderAll();
           })
           .catch(function () {
-            el("aiProposeBtn").textContent = "Propose Edit";
+            el("aiProposeBtn").textContent = "Preview Change";
             showAlert("aiErrorBox", "Server unreachable. Make sure app.py is running.");
           });
       }
