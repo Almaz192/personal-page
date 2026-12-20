@@ -734,9 +734,12 @@ def _supabase_request(method: str, url: str, body: Any = None, extra_headers: di
     """Send one request to the Supabase REST API (no extra library needed, only urllib)."""
     headers = {
         "apikey": SUPABASE_KEY,
-        "Authorization": f"Bearer {SUPABASE_KEY}",
         "Content-Type": "application/json",
     }
+    # Old-style keys are JWTs (start with "eyJ") and also go in Authorization.
+    # New keys (sb_secret_...) must only be sent as apikey, or Supabase answers 401.
+    if SUPABASE_KEY.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
     if extra_headers:
         headers.update(extra_headers)
     data = json.dumps(body).encode("utf-8") if body is not None else None
