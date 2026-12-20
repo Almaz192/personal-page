@@ -444,4 +444,5 @@ html, body {
   .tab-row { flex-wrap: wrap; }
   .tab-btn { flex: 1 1 30%; }
   .btn { width: 100%; }
+  .add-row .btn, .legend-row .legend-pill { width: auto; }
 }
