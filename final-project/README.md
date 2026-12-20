@@ -1,12 +1,12 @@
 # MercyMed Staff CMS (COM360 Final Project)
 
-A toggleable Staff CMS side panel for the MercyMed website. Staff can edit **five sections**:
+A toggleable Staff CMS side panel for our team's MercyMed website (Team 6, https://mercymed-website.vercel.app). The left side of `cms.html` shows the team's real English home page, and staff edit **five sections** of it:
 
-1. **Opening Hours**: edit, add or remove rows. Fake times like `27:00` are blocked.
-2. **Team Cards**: edit, add or remove doctors and staff.
-3. **Services**: name, price in som (optional, must be a positive whole number) and description.
-4. **FAQ**: question and answer.
-5. **Announcements**: title, message, start date and optional end date (`YYYY-MM-DD`). Expired ones are marked.
+1. **Opening Hours** (the hours in the site's contact block): edit, add or remove rows. Fake times like `27:00` are blocked.
+2. **Team Cards** (the "Our team" doctor cards): edit, add or remove doctors and staff.
+3. **Services** (the home page service cards): name, price in som (optional, must be a positive whole number), description and photo.
+4. **FAQ** (the "Good to know" questions): question and answer.
+5. **Announcements** (a new block under the first section): title, message, start date and optional end date (`YYYY-MM-DD`). Only current ones show on the public site.
 
 Two ways to edit:
 
@@ -20,12 +20,18 @@ The Python server checks every change again. It blocks fake times, fake dates (`
 | File | What it does |
 |------|--------------|
 | `cms.html` | The CMS page and side panel (HTML from Lessons 1–11 + one script for the buttons) |
-| `cms.css` | All styles: Flexbox, box model, colors, fonts, `:hover`, `@media`, `border-radius`, `overflow-y` |
-| `app.py` | Python server: REST endpoints, validation, offline parser, Antigravity SDK, Supabase storage |
+| `cms.css` | All CMS styles: Flexbox, box model, colors, fonts, `:hover`, `@media`, `border-radius`, `overflow-y` |
+| `app.py` | Python server: serves the team site, REST endpoints, validation, offline parser, Antigravity SDK, Supabase storage |
 | `requirements.txt` | Python package for the Antigravity SDK |
 | `cms_data.json` | Created automatically when running locally (not pushed to GitHub) |
 
-The team's MercyMed site files (`index.html`, `styles.css`, `script.js`, `images/`) stay in this folder **unchanged**.
+**The team site, untouched:** `index.html`, `en/`, `ru/`, `ky/`, `admin/`, `assets/`, `images/`, `fonts/`, `favicon.svg`, `robots.txt` and the sitemaps are the team's MercyMed website exactly as it is built from the team repo (https://github.com/Almaz192/mercymed-website, commit `b546eef`, `npm run build`, the same pages Vercel shows). The team site is made with Astro, so these built HTML/CSS/JS files are the site itself. I did not change any of them.
+
+How the CMS connects to the team site:
+
+- `app.py` sends the team site's files as they are. Only when a visitor opens an **English** page (`/en/...`), it fills the saved CMS content into a copy of that page before sending it (hours on every English page; team, services, FAQ and announcements on the English home page). The files on disk never change. The Russian and Kyrgyz pages stay as the team made them.
+- The left side of `cms.html` asks `app.py` (`POST /api/site-preview`) for the English home page with the current content, or with the AI proposal while it waits for approval, and shows it with the site's own CSS. Editable items get cool-blue dashed borders; clicking one opens it in the side panel.
+- Links on the site do nothing inside the preview, so staff stay in the CMS. **Open live site** opens the public page.
 
 ## Run on your computer
 
@@ -42,7 +48,7 @@ python -m pip install -r requirements.txt
 python app.py --offline
 ```
 
-Open http://127.0.0.1:8000/cms.html
+Open http://127.0.0.1:8000/cms.html (the CMS) and http://127.0.0.1:8000/en/ (the public English site with the saved content)
 
 **Live AI mode** (needs a free key from https://aistudio.google.com/apikey):
 
@@ -55,7 +61,7 @@ Offline commands you can type in the Ask AI box:
 
 - `Change Saturday hours to 09:00-15:00` / `Close Sunday` / `Set Monday hours to 27:00-18:00` (blocked)
 - `Add Aida Sultanova, Pediatrician, Speaks Kyrgyz, Russian` / `Remove Madison Smith`
-- `Add service Audiometry, 800, Hearing test` / `Set EKG price to 1200` / `Set EKG price to -500` (blocked) / `Remove service Audiometry`
+- `Add service Audiometry, 800, Hearing test` / `Set Ultrasound price to 1500` / `Set Ultrasound price to -500` (blocked) / `Remove service Audiometry`
 - `Add FAQ Do you accept walk-ins? Yes, during opening hours.` / `Remove FAQ walk-ins`
 - `Post announcement Holiday hours: Closed on January 1 on 2026-12-28 until 2027-01-02` / `Remove announcement holiday`
 
@@ -101,7 +107,7 @@ The side panel footer shows where data is saved.
    - Start Command: `python app.py`
    - Instance type: **Free ($0/month)**
 4. **Environment Variables:** `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_KEY`.
-5. Deploy, then open `https://<your-app>.onrender.com/cms.html`.
+5. Deploy, then open `https://<your-app>.onrender.com/cms.html` for the CMS and `https://<your-app>.onrender.com/en/` for the site.
 
 The server binds to `0.0.0.0` and reads the `PORT` that Render gives it.
 

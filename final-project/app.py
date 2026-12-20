@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """MercyMed Staff CMS backend.
 
-Serves cms.html and cms.css plus REST endpoints for managing five sections:
+Serves the team's MercyMed website (the untouched files in this folder), the Staff CMS
+(cms.html + cms.css) and REST endpoints for managing five sections of the site:
   1. Opening Hours (with strict 24-hour time validation blocking fake times like 27:00)
   2. Team Cards (edit / add / remove)
   3. Services (name, optional price in som, description; prices must be positive)
@@ -17,6 +18,13 @@ Modes:
   - Live AI mode (default): Uses the Google Antigravity Python SDK with model="gemini-2.5-flash".
   - Offline mode (--offline): Uses a deterministic local plain-English parser (0 tokens, no API key).
 
+The team site:
+  - The team's site files sit in this folder exactly as the team built them (index.html,
+    en/, ru/, ky/, assets/, images/ ...). This app never changes those files.
+  - When a visitor opens an English page (/en/...), the app fills in the CMS content
+    (hours, team cards, services, FAQ, announcements) before sending the page.
+  - The CMS preview (left side of cms.html) shows that same English home page.
+
 Binds to 0.0.0.0:$PORT (default 8000) for Render.com deployment.
 """
 
@@ -25,6 +33,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import copy
+import html
 import json
 import os
 import re
@@ -93,7 +102,7 @@ DAY_ALIASES = {
 
 
 def default_state() -> dict[str, Any]:
-    """Initial MercyMed seed content (team names & roles from MercyMed presentation)."""
+    """Initial MercyMed seed content, taken from the team's website (hours are an example)."""
     return {
         "openingHours": [
             {
@@ -153,191 +162,81 @@ def default_state() -> dict[str, Any]:
                 "note": "Closed",
             },
         ],
+        # Team cards: the same people, roles, bios and photos as the team's site (src/data/team.json).
         "team": [
-            {
-                "id": "tm-mahabat",
-                "name": "Mahabat Alieva",
-                "role": "Director / Doula",
-                "languages": "Kyrgyz, Russian",
-                "bio": "Clinic director, nurse, and certified doula supporting pregnancy, birth preparation, and postpartum care.",
-                "photoUrl": "",
-            },
-            {
-                "id": "tm-jonathan",
-                "name": "Jonathan Williams",
-                "role": "Chief Doctor / Pediatrics",
-                "languages": "English, Russian",
-                "bio": "Chief pediatrician focused on evidence-based child health and mobile outreach clinics across Kyrgyzstan.",
-                "photoUrl": "",
-            },
-            {
-                "id": "tm-lukas",
-                "name": "Lukas Meyer-Landholt",
-                "role": "Pediatrics / Oncology",
-                "languages": "English, German, French, Russian",
-                "bio": "Pediatrician and pediatric oncologist from Switzerland providing family-centered care in Bishkek.",
-                "photoUrl": "",
-            },
-            {
-                "id": "tm-irina",
-                "name": "Irina Pak",
-                "role": "Pediatrics / Family Medicine",
-                "languages": "Kyrgyz, Russian",
-                "bio": "Experienced local physician caring for children, teenagers, and adults with preventive checkups.",
-                "photoUrl": "",
-            },
-            {
-                "id": "tm-nasyikat",
-                "name": "Nasyikat Dononbaeva",
-                "role": "Internal Medicine / Pulmonology",
-                "languages": "Kyrgyz, Russian",
-                "bio": "Adult medicine and pulmonology specialist focused on clear diagnostics without unnecessary tests.",
-                "photoUrl": "",
-            },
-            {
-                "id": "tm-nabat",
-                "name": "Nabat Gasimova",
-                "role": "Pediatric / Intensivist",
-                "languages": "Kyrgyz, Russian",
-                "bio": "Pediatric doctor supporting acute visits, follow-ups, and attentive family guidance.",
-                "photoUrl": "",
-            },
-            {
-                "id": "tm-nancy",
-                "name": "Nancy Yau",
-                "role": "Pediatrics",
-                "languages": "English, Chinese",
-                "bio": "International pediatrician welcoming local and expat families for everyday consultations and growth checks.",
-                "photoUrl": "",
-            },
-            {
-                "id": "tm-madison",
-                "name": "Madison Smith",
-                "role": "Physical Therapist",
-                "languages": "English",
-                "bio": "Physical therapist helping patients recover mobility and build lasting strength.",
-                "photoUrl": "",
-            },
-            {
-                "id": "tm-simbat",
-                "name": "Simbat Sadyrbaeva",
-                "role": "Gynecology",
-                "languages": "Kyrgyz, Russian",
-                "bio": "Gynecologist providing respectful women's health consultations and preventive screening.",
-                "photoUrl": "",
-            },
-            {
-                "id": "tm-nargiza",
-                "name": "Nargiza Islamova",
-                "role": "Ultrasound",
-                "languages": "Kyrgyz, Russian",
-                "bio": "Ultrasound specialist supporting on-site diagnostics following doctor consultations.",
-                "photoUrl": "",
-            },
+            {"id": "tm-jonathan", "name": "Dr. Jonathan Williams", "role": "Chief doctor, pediatrics", "languages": "English, Russian",
+             "bio": "Pediatrician and chief doctor. Began MercyMed's mobile clinics over ten years ago together with Mahabat.",
+             "photoUrl": "/images/team/jonathan-williams.jpg"},
+            {"id": "tm-mahabat", "name": "Mahabat Alieva", "role": "Director, nurse, doula", "languages": "Kyrgyz, Russian",
+             "bio": "Co-founder of MercyMed and a certified doula. Supports families through pregnancy, birth and the weeks after.",
+             "photoUrl": "/images/team/mahabat-alieva.jpg"},
+            {"id": "tm-lukas", "name": "Dr. Lukas Meyer-Landholt", "role": "Pediatrics, pediatric oncology", "languages": "English, German, French",
+             "bio": "Pediatrician from Switzerland. Also sees children with blood and oncological conditions.",
+             "photoUrl": "/images/team/lukas-meyer-landholt.jpg"},
+            {"id": "tm-irina", "name": "Dr. Irina Pak", "role": "Pediatrics, family medicine", "languages": "Russian, Kyrgyz",
+             "bio": "Cares for children and adults as a pediatrician and family doctor.",
+             "photoUrl": "/images/team/irina-pak.jpg"},
+            {"id": "tm-nancy", "name": "Dr. Nancy Yau", "role": "Pediatrics", "languages": "English, Chinese",
+             "bio": "Pediatrician for babies, children and teenagers.",
+             "photoUrl": "/images/team/nancy-yau.jpg"},
+            {"id": "tm-nasyikat", "name": "Dr. Nasyikat Dononbaeva", "role": "Internal medicine, pulmonology", "languages": "Kyrgyz, Russian",
+             "bio": "Adult medicine with a focus on the lungs and breathing.",
+             "photoUrl": "/images/team/nasyikat-dononbaeva.jpg"},
+            {"id": "tm-nabat", "name": "Dr. Nabat Gasimova", "role": "Pediatrics, intensive care", "languages": "Kyrgyz, Russian",
+             "bio": "Pediatrician with experience in pediatric intensive care.",
+             "photoUrl": "/images/team/nabat-gasimova.jpg"},
+            {"id": "tm-simbat", "name": "Dr. Symbat Sadyrbaeva", "role": "Gynecology", "languages": "Kyrgyz, Russian",
+             "bio": "Gynecologist for women's health and pregnancy care.",
+             "photoUrl": "/images/team/simbat-sadyrbaeva.jpg"},
+            {"id": "tm-madison", "name": "Madison Smith", "role": "Physical therapist", "languages": "English",
+             "bio": "Physiotherapy for children and adults: recovery, movement and strength.",
+             "photoUrl": "/images/team/madison-smith.jpg"},
+            {"id": "tm-nargiza", "name": "Nargiza Islamova", "role": "Ultrasound", "languages": "Kyrgyz, Russian",
+             "bio": "Ultrasound examinations, including pregnancy scans, after a consultation.",
+             "photoUrl": ""},
         ],
-        # Services come from MercyMed's presentation ("What can we offer?" slides).
+        # Services: the six featured services from the team's site (src/data/services.json).
         # PLACEHOLDER: MercyMed did not share prices, so every price is blank
-        # ("Ask reception") until staff type the real price in som.
+        # ("Price at reception") until staff type the real price in som.
         "services": [
-            {
-                "id": "svc-consult",
-                "name": "Doctor consultation",
-                "price": "",
-                "description": "Daily consultations for children, teenagers, adults and pregnant patients, in one place.",
-            },
-            {
-                "id": "svc-checkup",
-                "name": "Preventive check-up",
-                "price": "",
-                "description": "Growth and development, vision screening, EKG, anemia and diabetes screening, lab tests.",
-            },
-            {
-                "id": "svc-documents",
-                "name": "Medical documents and certificates",
-                "price": "",
-                "description": "For schools, flying, travel and tourism, employment and insurance.",
-            },
-            {
-                "id": "svc-ultrasound",
-                "name": "Ultrasound",
-                "price": "",
-                "description": "On-site ultrasound after a consultation with one of our doctors.",
-            },
-            {
-                "id": "svc-ekg",
-                "name": "EKG",
-                "price": "",
-                "description": "Heart examination done in the clinic.",
-            },
-            {
-                "id": "svc-vision-hearing",
-                "name": "Vision testing and audiometry",
-                "price": "",
-                "description": "Eye and hearing tests for children and adults.",
-            },
-            {
-                "id": "svc-lab",
-                "name": "Laboratory tests",
-                "price": "",
-                "description": "Partner laboratory inside the clinic, with a 30% discount on all tests for our patients.",
-            },
-            {
-                "id": "svc-doula",
-                "name": "Birth preparation course",
-                "price": "",
-                "description": "Courses led by our certified doula for pregnancy, birth and the time after birth.",
-            },
+            {"id": "svc-pediatrics", "name": "Pediatrics", "price": "",
+             "description": "Babies, children and teenagers, from check-ups to illness.",
+             "photoUrl": "https://images.unsplash.com/photo-1758691462322-be12d399df01?auto=format&fit=crop&q=80&w=1400"},
+            {"id": "svc-family-medicine", "name": "Family medicine", "price": "",
+             "description": "Adults of every age, and the whole family in one place.",
+             "photoUrl": "https://images.unsplash.com/photo-1757926068119-b2001d25dc9a?auto=format&fit=crop&q=80&w=1400"},
+            {"id": "svc-gynecology", "name": "Gynecology", "price": "",
+             "description": "Women's health, check-ups and pregnancy care.",
+             "photoUrl": "https://images.unsplash.com/photo-1590781829813-d54dcd4eef49?auto=format&fit=crop&q=80&w=1400"},
+            {"id": "svc-ultrasound", "name": "Ultrasound", "price": "",
+             "description": "Pregnancy, abdomen and more, after a consultation.",
+             "photoUrl": "https://images.unsplash.com/photo-1687360844749-76cd4043d92d?auto=format&fit=crop&q=80&w=1400"},
+            {"id": "svc-laboratory", "name": "Laboratory tests", "price": "",
+             "description": "Express Lab, right inside the clinic. Results by QR code.",
+             "photoUrl": "https://images.unsplash.com/photo-1599556147783-7edf67c327e0?auto=format&fit=crop&q=80&w=1400"},
+            {"id": "svc-doula", "name": "Doula care and birth preparation", "price": "",
+             "description": "Courses and support from our certified doula.",
+             "photoUrl": ""},
         ],
-        # FAQ answers come from Dr. Lukas' talk to the class and the MercyMed slides.
+        # FAQ: the "Good to know" questions from the team's site (src/i18n/en.json).
         "faq": [
-            {
-                "id": "faq-booking",
-                "question": "How do I book an appointment?",
-                "answer": "Call or message our reception on WhatsApp, or book through O-Doctor. Our receptionist confirms the time with you.",
-            },
-            {
-                "id": "faq-booking-details",
-                "question": "What details do I need to book?",
-                "answer": "Your first name, surname, date of birth and a contact phone number.",
-            },
-            {
-                "id": "faq-languages",
-                "question": "Which languages do your doctors speak?",
-                "answer": "Kyrgyz, Russian, English, Chinese, German and French.",
-            },
-            {
-                "id": "faq-overnight",
-                "question": "Can patients stay overnight?",
-                "answer": "No. We are an outpatient clinic. We can give medications and infusions, but nobody stays overnight.",
-            },
-            {
-                "id": "faq-tests-first",
-                "question": "Can I book an ultrasound or lab test without seeing a doctor?",
-                "answer": "We ask you to see one of our doctors first, who then sends you for the right tests.",
-            },
-            {
-                "id": "faq-location",
-                "question": "Where is the clinic?",
-                "answer": "In the Tunguch microdistrict in east Bishkek, near Ayu Grand.",
-            },
+            {"id": "faq-english", "question": "Do your doctors speak English?",
+             "answer": "Yes. We consult in Kyrgyz, Russian and English, and some doctors also in Chinese, German and French."},
+            {"id": "faq-choose-doctor", "question": "Can I choose a specific doctor?",
+             "answer": "Yes, choose a doctor in the booking form. Or leave \"Any available doctor\" and reception will find the right one by age and need."},
+            {"id": "faq-tests-first", "question": "Can I book an ultrasound or lab test directly?",
+             "answer": "We see you for a consultation first, then the doctor arranges the tests you really need."},
+            {"id": "faq-lab-results", "question": "Where do I see my lab results?",
+             "answer": "Express Lab gives you a QR code to see your results. Send them to us on WhatsApp and your doctor adds them to your record."},
+            {"id": "faq-documents", "question": "Do you prepare travel and insurance documents?",
+             "answer": "Yes, medical documents for travel, insurance, school and employment."},
         ],
-        # Announcements: the 30% lab discount is real (from the slides).
-        # PLACEHOLDER: the dates and the residents' discount day are examples for the demo.
+        # Announcements: the 30% lab discount is real (from the slides and the site's lab promo).
+        # PLACEHOLDER: the start date is an example for the demo.
         "announcements": [
-            {
-                "id": "ann-lab-discount",
-                "title": "30% off all lab tests",
-                "message": "Our patients get a 30% discount on every test at the partner laboratory inside the clinic.",
-                "date": "2026-12-01",
-                "until": "",
-            },
-            {
-                "id": "ann-residents-day",
-                "title": "Tunguch residents' discount day",
-                "message": "Residents of our neighbourhood get 30% off consultations on this day.",
-                "date": "2027-01-15",
-                "until": "2027-01-15",
-            },
+            {"id": "ann-lab-discount", "title": "30% off all lab tests",
+             "message": "Our patients get a 30% discount on every test at the partner laboratory inside the clinic.",
+             "date": "2026-12-01", "until": ""},
         ],
     }
 
@@ -486,6 +385,7 @@ def validate_service(item: dict[str, Any], index: int = 0) -> tuple[dict[str, An
     name = str(item.get("name") or "").strip()
     price = str(item.get("price") if item.get("price") is not None else "").strip().replace(" ", "")
     description = str(item.get("description") or "").strip()
+    photo_url, photo_err = sanitize_photo_url(item.get("photoUrl", ""))
     label = f"Service {index + 1} ({name or 'unnamed'})"
 
     if not name:
@@ -497,13 +397,15 @@ def validate_service(item: dict[str, Any], index: int = 0) -> tuple[dict[str, An
     # A price is optional, but if staff type one it must be a positive whole number
     if price and (not price.isdigit() or int(price) <= 0 or int(price) > 1000000):
         errors.append(f"Blocked invalid price '{price}' for {label}: use a positive whole number of som, like 1200.")
+    if photo_err:
+        errors.append(f"{label}: {photo_err}")
     for text_value in (name, description):
         unsafe_error = check_unsafe_text(text_value, label)
         if unsafe_error:
             errors.append(unsafe_error)
 
     clean_price = str(int(price)) if price.isdigit() and int(price) > 0 else ""
-    return {"id": item_id, "name": name, "price": clean_price, "description": description}, errors
+    return {"id": item_id, "name": name, "price": clean_price, "description": description, "photoUrl": photo_url}, errors
 
 
 def validate_faq_item(item: dict[str, Any], index: int = 0) -> tuple[dict[str, Any], list[str]]:
@@ -1223,6 +1125,7 @@ Strict rules:
 - Never put HTML tags (like <script>) or javascript: links in any text. If asked to, set "ok": false.
 - Change ONLY the section the staff member asked about. Copy every other section exactly as it is.
 - Preserve existing item "id" fields when editing or keeping rows/cards.
+- Keep every field of an item you edit (like "photoUrl") unless the staff member asks to change it.
 - For newly added items, generate short unique ids starting with "hrs-", "tm-", "svc-", "faq-" or "ann-".
 - Respond with ONLY a valid JSON object (no markdown fences, no commentary) matching:
 {
@@ -1355,6 +1258,241 @@ def propose_with_ai(prompt: str, current_state: dict[str, Any]) -> dict[str, Any
 
 
 # ---------------------------------------------------------------------------
+# Team site: put the CMS content into the team's MercyMed pages
+# ---------------------------------------------------------------------------
+# The team's site files stay exactly as the team built them. This code only
+# changes the copy of a page that is being sent to the browser.
+
+SITE_HOME_PAGE = BASE_DIR / "en" / "index.html"   # the English home page of the team site
+SITE_HOURS_TEXT = "Opening hours to be confirmed"  # what the team site shows today for hours
+NO_PHOTO_SERVICE = "/images/clinic/checkup-stethoscope.jpg"  # a clinic photo for services without one
+
+# Files of the team site the app may send, and their content types
+SITE_FILE_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".ico": "image/x-icon",
+    ".woff2": "font/woff2",
+    ".xml": "application/xml; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+}
+
+
+def esc(value: Any) -> str:
+    """Make text safe to put inside HTML (turns < > & " into harmless codes)."""
+    return html.escape(str(value or ""), quote=True)
+
+
+def find_div_end(page: str, start: int) -> int:
+    """Find where the <div> that opens at `start` closes, counting the divs inside it."""
+    depth = 0
+    pos = start
+    while True:
+        next_open = page.find("<div", pos)
+        next_close = page.find("</div>", pos)
+        if next_close == -1:
+            return -1
+        if next_open != -1 and next_open < next_close:
+            depth += 1
+            pos = next_open + 4
+        else:
+            depth -= 1
+            pos = next_close + 6
+            if depth == 0:
+                return next_close
+
+
+def replace_div_inside(page: str, after_marker: str, div_tag: str, new_inner: str) -> str:
+    """Swap what is inside the first `div_tag` found after `after_marker`.
+
+    If the team site ever changes and a marker is missing, the page is sent as it is.
+    """
+    marker_at = page.find(after_marker)
+    if marker_at == -1:
+        return page
+    div_at = page.find(div_tag, marker_at)
+    if div_at == -1:
+        return page
+    end = find_div_end(page, div_at)
+    if end == -1:
+        return page
+    inner_start = div_at + len(div_tag)
+    return page[:inner_start] + new_inner + page[end:]
+
+
+def editable_attrs(preview: bool, section: str, item_id: str) -> tuple[str, str]:
+    """In the CMS preview, mark an item so a click opens it in the editor (0 tokens).
+
+    Returns an extra class and extra attributes. On the public site both are empty.
+    """
+    if not preview:
+        return "", ""
+    return " cms-editable", f' data-cms-section="{esc(section)}" data-cms-id="{esc(item_id)}"'
+
+
+def edit_pill(preview: bool) -> str:
+    """The small "Edit" label shown on editable items in the CMS preview only."""
+    return '<span class="edit-pill">Edit</span>' if preview else ""
+
+
+def hours_line(row: dict[str, Any]) -> str:
+    if row["closed"]:
+        return f"{row['day']}: {row['note'] or 'Closed'}"
+    return f"{row['day']}: {row['open']}–{row['close']}"
+
+
+def render_hours(state: dict[str, Any], preview: bool) -> str:
+    lines = []
+    for row in state["openingHours"]:
+        extra_class, attrs = editable_attrs(preview, "openingHours", row["id"])
+        lines.append(f'<span class="cms-line{extra_class}"{attrs}>{esc(hours_line(row))}{edit_pill(preview)}</span>')
+    return "<br>".join(lines) or "Opening hours to be confirmed"
+
+
+def render_team_card(card: dict[str, Any], preview: bool) -> str:
+    """One doctor card, written with the same classes the team site uses (mm-profile)."""
+    extra_class, attrs = editable_attrs(preview, "team", card["id"])
+    if card["photoUrl"]:
+        picture = f'<img src="{esc(card["photoUrl"])}" alt="{esc(card["name"])}" width="480" height="600" loading="lazy">'
+    else:
+        letters = "".join(word[0] for word in card["name"].replace("Dr. ", "").split()[:2]).upper()
+        picture = (
+            '<span class="mm-profile__initials" aria-hidden="true">'
+            '<img src="/images/logo/mercymed-emblem-no-red.svg" alt="" width="64" height="70">'
+            f"<b>{esc(letters)}</b></span>"
+        )
+    languages = "".join(f"<span>{esc(lang.strip())}</span>" for lang in card["languages"].split(",") if lang.strip())
+    return (
+        f'<article class="mm-profile{extra_class}"{attrs}> {picture} <div class="mm-profile__info">'
+        f'{edit_pill(preview)}<h3 class="mm-profile__name">{esc(card["name"])}</h3>'
+        f'<p class="mm-profile__role">{esc(card["role"])}</p>'
+        f'<div class="mm-profile__langs">{languages}</div>'
+        f'<p class="mm-profile__bio">{esc(card["bio"])}</p>'
+        '<div class="mm-profile__actions"><a class="mm-btn mm-btn--light" href="/en/book/">Book a visit</a></div>'
+        "</div> </article>"
+    )
+
+
+def render_service_card(item: dict[str, Any], preview: bool) -> str:
+    """One service card, written with the team site's classes (mm-service)."""
+    extra_class, attrs = editable_attrs(preview, "services", item["id"])
+    photo = item["photoUrl"] or NO_PHOTO_SERVICE
+    price = f"{int(item['price']):,} som".replace(",", " ") if item["price"] else "Price at reception"
+    return (
+        f'<a class="mm-service mm-service--photo{extra_class}" href="/en/services/"{attrs}>'
+        f'<img src="{esc(photo)}" alt="" width="960" height="720" loading="lazy">'
+        '<div class="mm-service__info"><div class="mm-service__body">'
+        f'{edit_pill(preview)}<h3 class="mm-service__title">{esc(item["name"])}</h3>'
+        f'<p class="mm-service__text">{esc(item["description"])}</p>'
+        f'<span class="mm-service__who"><span class="mm-service__names">{esc(price)}</span></span>'
+        "</div></div></a>"
+    )
+
+
+def render_faq_item(item: dict[str, Any], preview: bool) -> str:
+    """One question, written like the team site's FAQ (a <details> that opens on click)."""
+    extra_class, attrs = editable_attrs(preview, "faq", item["id"])
+    class_attr = f' class="{extra_class.strip()}"' if extra_class else ""
+    return (
+        f"<details{class_attr}{attrs}> <summary>{edit_pill(preview)}{esc(item['question'])}"
+        '<span class="mm-plus" aria-hidden="true"></span></summary> '
+        f'<div class="mm-faq__answer">{esc(item["answer"])}</div> </details>'
+    )
+
+
+def announcement_status(item: dict[str, Any], today: str) -> str:
+    """'current', 'upcoming' or 'expired'. Dates are YYYY-MM-DD, so plain text comparison works."""
+    if item["date"] > today:
+        return "upcoming"
+    if item["until"] and item["until"] < today:
+        return "expired"
+    return "current"
+
+
+def render_announcements(state: dict[str, Any], preview: bool) -> str:
+    """A new section under the hero. The public site shows only current announcements;
+    the CMS preview shows all of them, with their dates, so staff can click any one."""
+    today = date.today().isoformat()
+    blocks = []
+    for item in state["announcements"]:
+        status = announcement_status(item, today)
+        if status != "current" and not preview:
+            continue
+        extra_class, attrs = editable_attrs(preview, "announcements", item["id"])
+        dates = f"From {item['date']}" + (f" until {item['until']}" if item["until"] else "")
+        if preview and status != "current":
+            dates += f" ({status}, not shown on the site)"
+        blocks.append(
+            f'<div class="cms-announcement{extra_class}"{attrs}>{edit_pill(preview)}'
+            f'<p class="mm-eyebrow"><span class="mm-plus" aria-hidden="true"></span>{esc(dates)}</p>'
+            f'<h2 class="title-3">{esc(item["title"])}</h2><p class="lead">{esc(item["message"])}</p></div>'
+        )
+    if not blocks:
+        return ""
+    return '<section class="mm-section"> <div class="mm-container">' + "".join(blocks) + "</div> </section>"
+
+
+def apply_cms_to_page(page: str, state: dict[str, Any], is_home: bool, preview: bool = False) -> str:
+    """Put the CMS content into one English page of the team site (a copy, never the file)."""
+    # 1. Opening hours: the team site shows them in its contact block
+    page = page.replace(SITE_HOURS_TEXT, render_hours(state, preview))
+    if not is_home:
+        return page
+    # 2. Services: the cards in the home page's "Services" grid
+    services = "".join(render_service_card(item, preview) for item in state["services"])
+    page = replace_div_inside(page, 'class="mm-section mm-services-home"', '<div class="mm-grid">', services)
+    # 3. Team: the doctor cards in the home page's "Our team" block
+    team = "".join(render_team_card(card, preview) for card in state["team"])
+    page = replace_div_inside(page, "<main", '<div class="mm-team">', team)
+    # 4. FAQ: the questions in "Good to know"
+    faq = "".join(render_faq_item(item, preview) for item in state["faq"])
+    page = replace_div_inside(page, "<main", '<div class="mm-faq">', faq)
+    # 5. Announcements: a new section right after the hero (the big first block)
+    hero_at = page.find('<section class="mm-hero">')
+    hero_end = page.find("</section>", hero_at)
+    if hero_at != -1 and hero_end != -1:
+        cut = hero_end + len("</section>")
+        page = page[:cut] + render_announcements(state, preview) + page[cut:]
+    return page
+
+
+def site_preview(state: dict[str, Any]) -> dict[str, Any]:
+    """The English home page for the CMS preview: its <main> part and its stylesheets."""
+    page = apply_cms_to_page(SITE_HOME_PAGE.read_text(encoding="utf-8"), state, is_home=True, preview=True)
+    main_start = page.find("<main")
+    main_end = page.find("</main>")
+    main_html = page[main_start:main_end + len("</main>")] if main_start != -1 and main_end != -1 else ""
+    # The preview is a picture of the page, so the site's own scripts are left out
+    main_html = re.sub(r"<script\b.*?</script>", "", main_html, flags=re.DOTALL | re.IGNORECASE)
+    head = page[:page.find("</head>")]
+    styles = re.findall(r'<link rel="stylesheet" href="(/assets/[^"]+\.css)"', head)
+    return {"html": main_html, "styles": styles}
+
+
+def site_file_for(url_path: str) -> Path | None:
+    """Turn an address like /en/ or /images/a.jpg into a team site file, safely.
+
+    Only files inside this folder with a known type are sent, so app.py,
+    cms_data.json or .env can never be downloaded.
+    """
+    relative = url_path.lstrip("/")
+    if relative == "" or relative.endswith("/"):
+        relative += "index.html"
+    target = (BASE_DIR / relative).resolve()
+    if BASE_DIR not in target.parents and target != BASE_DIR:
+        return None
+    if target.suffix.lower() not in SITE_FILE_TYPES or not target.is_file():
+        return None
+    return target
+
+
+# ---------------------------------------------------------------------------
 # HTTP Server
 # ---------------------------------------------------------------------------
 
@@ -1417,7 +1555,7 @@ def make_handler(cms: CMSApp):
 
         def do_GET(self) -> None:
             path = urlparse(self.path).path
-            if path in ("/", "/cms.html"):
+            if path == "/cms.html":
                 self._send_file("cms.html", "text/html; charset=utf-8")
             elif path == "/cms.css":
                 self._send_file("cms.css", "text/css; charset=utf-8")
@@ -1435,14 +1573,44 @@ def make_handler(cms: CMSApp):
                         "state": cms.state,
                     },
                 )
-            else:
+            elif path.startswith("/api/"):
                 self._send_json(404, {"ok": False, "error": "Not found."})
+            else:
+                self._send_site_file(path)
+
+        def _send_site_file(self, path: str) -> None:
+            """Send a file of the team site. English pages get the saved CMS content filled in."""
+            file_path = site_file_for(path)
+            if file_path is None:
+                self._send_json(404, {"ok": False, "error": "Not found."})
+                return
+            data = file_path.read_bytes()
+            if file_path.suffix == ".html" and path.startswith("/en/"):
+                is_home = path in ("/en/", "/en/index.html")
+                page = apply_cms_to_page(data.decode("utf-8"), cms.state, is_home)
+                data = page.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", SITE_FILE_TYPES[file_path.suffix.lower()])
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(data)
 
         def do_POST(self) -> None:
             path = urlparse(self.path).path
             body = self._read_json()
             if body is None:
                 self._send_json(400, {"ok": False, "error": "Invalid JSON body."})
+                return
+
+            if path == "/api/site-preview":
+                # The CMS preview: the team's English home page with these (maybe unsaved) contents
+                candidate = body.get("state", cms.state)
+                clean, errors = validate_state(fill_missing_sections(candidate, cms.state))
+                if errors:
+                    self._send_json(400, {"ok": False, "errors": errors, "error": " ".join(errors)})
+                    return
+                self._send_json(200, {"ok": True, **site_preview(clean)})
                 return
 
             if path in ("/api/save", "/api/ai/approve"):

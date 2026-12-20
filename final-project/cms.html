@@ -38,73 +38,28 @@
 
         <div class="intro-bar">
           <div>
-            <h1 class="intro-title">Clinic Sections Preview</h1>
-            <p class="intro-subtitle">Click any dashed cool-blue item directly to edit with 0 AI tokens, or use the AI box in the side panel.</p>
+            <h1 class="intro-title">Your MercyMed Website (English home page)</h1>
+            <p class="intro-subtitle">This is the team's real site. Click any dashed cool-blue item to edit it with 0 AI tokens, or use the AI box in the side panel.</p>
           </div>
           <div class="legend-row">
             <span class="legend-pill legend-dashed">Dashed = Editable</span>
             <span class="legend-pill legend-solid">Solid = Selected</span>
+            <a class="legend-pill" href="/en/" target="_blank">Open live site</a>
           </div>
         </div>
 
-        <!-- Section 1: Opening Hours -->
-        <div class="block-card">
-          <div class="block-head">
-            <div class="block-head-left">
-              <h2 class="block-title">Opening Hours</h2>
-              <p class="block-subtitle">Strict 24-hour clock validation blocks fake times like 27:00.</p>
-            </div>
-            <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddHoursBtn">+ Add Row</button>
-          </div>
-          <ul class="hours-list" id="previewHoursList"></ul>
+        <!-- Quick "add" buttons for the 5 sections -->
+        <div class="add-row">
+          <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddHoursBtn">+ Hours Row</button>
+          <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddTeamBtn">+ Team Member</button>
+          <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddServicesBtn">+ Service</button>
+          <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddFaqBtn">+ Question</button>
+          <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddAnnouncementsBtn">+ Announcement</button>
         </div>
 
-        <!-- Section 2: Team Cards -->
-        <div class="block-card">
-          <div class="block-head">
-            <div class="block-head-left">
-              <h2 class="block-title">Our Team</h2>
-              <p class="block-subtitle">Click any card to edit name, role, languages, bio, or photo URL.</p>
-            </div>
-            <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddTeamBtn">+ Add Member</button>
-          </div>
-          <ul class="team-list" id="previewTeamList"></ul>
-        </div>
-
-        <!-- Section 3: Services -->
-        <div class="block-card">
-          <div class="block-head">
-            <div class="block-head-left">
-              <h2 class="block-title">Services &amp; Prices</h2>
-              <p class="block-subtitle">Prices in som. Leave blank to show "Ask reception". Negative prices are blocked.</p>
-            </div>
-            <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddServicesBtn">+ Add Service</button>
-          </div>
-          <ul class="service-list" id="previewServicesList"></ul>
-        </div>
-
-        <!-- Section 4: FAQ -->
-        <div class="block-card">
-          <div class="block-head">
-            <div class="block-head-left">
-              <h2 class="block-title">Frequently Asked Questions</h2>
-              <p class="block-subtitle">Click a question to edit it or its answer.</p>
-            </div>
-            <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddFaqBtn">+ Add Question</button>
-          </div>
-          <ul class="info-list" id="previewFaqList"></ul>
-        </div>
-
-        <!-- Section 5: Announcements -->
-        <div class="block-card">
-          <div class="block-head">
-            <div class="block-head-left">
-              <h2 class="block-title">Announcements</h2>
-              <p class="block-subtitle">Promotions and news with dates (YYYY-MM-DD). Expired ones are marked so you can remove them.</p>
-            </div>
-            <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddAnnouncementsBtn">+ Add Announcement</button>
-          </div>
-          <ul class="info-list" id="previewAnnouncementsList"></ul>
+        <!-- The team's MercyMed home page, filled with the CMS content by app.py -->
+        <div class="site-preview" id="sitePreview">
+          <p class="site-loading">Loading the MercyMed website...</p>
         </div>
       </div>
     </div>
@@ -126,15 +81,15 @@
           <span class="badge badge-blue" id="aiBadge">gemini-2.5-flash</span>
         </div>
         <p class="ai-help">AI proposes edits for Preview first. Nothing saves until you click Approve &amp; Save.</p>
-        <textarea class="ai-textarea" id="aiPromptInput" placeholder="Example: Change Saturday hours to 09:00-15:00, Set EKG price to 1200, or Add FAQ Do you accept walk-ins? Yes."></textarea>
+        <textarea class="ai-textarea" id="aiPromptInput" placeholder="Example: Change Saturday hours to 09:00-15:00, Set Ultrasound price to 1500, or Add FAQ Do you accept walk-ins? Yes."></textarea>
         <div class="ai-chips">
           <button type="button" class="chip-btn" data-prompt="Change Saturday hours to 09:00-15:00">Sat 09:00-15:00</button>
           <button type="button" class="chip-btn" data-prompt="Close Sunday">Close Sunday</button>
           <button type="button" class="chip-btn" data-prompt="Add Public Holidays closed">Add Holiday</button>
           <button type="button" class="chip-btn" data-prompt="Set Monday hours to 27:00-18:00">Test 27:00 block</button>
           <button type="button" class="chip-btn" data-prompt="Add Aida Sultanova, Pediatrician, Speaks Kyrgyz, Russian">Add Dr. Aida</button>
-          <button type="button" class="chip-btn" data-prompt="Set EKG price to 1200">EKG 1200 som</button>
-          <button type="button" class="chip-btn" data-prompt="Set EKG price to -500">Test -500 block</button>
+          <button type="button" class="chip-btn" data-prompt="Set Ultrasound price to 1500">Ultrasound 1500 som</button>
+          <button type="button" class="chip-btn" data-prompt="Set Ultrasound price to -500">Test -500 block</button>
           <button type="button" class="chip-btn" data-prompt="Add FAQ Do you accept walk-ins? Yes, during opening hours.">Add FAQ</button>
           <button type="button" class="chip-btn" data-prompt="Post announcement Holiday hours: Closed on January 1 on 2026-12-28 until 2027-01-02">Add Announcement</button>
           <button type="button" class="chip-btn" data-prompt="Add FAQ &lt;script&gt;alert(1)&lt;/script&gt;? test">Test script block</button>
@@ -289,11 +244,15 @@
             </div>
             <div class="field-group">
               <span class="field-label">Price in som (optional)</span>
-              <input type="text" class="text-input" id="svcPriceInput" placeholder="e.g. 1200 (blank = Ask reception)">
+              <input type="text" class="text-input" id="svcPriceInput" placeholder="e.g. 1200 (blank = Price at reception)">
             </div>
             <div class="field-group">
               <span class="field-label">Description</span>
               <textarea class="text-area" id="svcDescriptionInput" placeholder="One short sentence for patients..."></textarea>
+            </div>
+            <div class="field-group">
+              <span class="field-label">Photo URL (optional)</span>
+              <input type="text" class="text-input" id="svcPhotoUrlInput" placeholder="https://... or /images/clinic/... (blank = clinic photo)">
             </div>
             <div class="alert alert-error is-hidden" id="svcValidationError"></div>
             <div class="editor-actions">
@@ -405,7 +364,7 @@
       // They all work the same way, so one set of functions below handles all three.
       // Each input id is: prefix + field name with a capital letter + "Input" (e.g. svcPriceInput).
       var SIMPLE_SECTIONS = {
-        services: { prefix: "svc", api: "/api/services", fields: ["name", "price", "description"], required: ["name"], titleField: "name", noun: "service" },
+        services: { prefix: "svc", api: "/api/services", fields: ["name", "price", "description", "photoUrl"], required: ["name"], titleField: "name", noun: "service" },
         faq: { prefix: "faq", api: "/api/faq", fields: ["question", "answer"], required: ["question", "answer"], titleField: "question", noun: "question" },
         announcements: { prefix: "ann", api: "/api/announcements", fields: ["title", "date", "until", "message"], required: ["title", "date", "message"], titleField: "title", noun: "announcement" }
       };
@@ -524,6 +483,7 @@
             el(TABS[name][1]).classList.add("is-hidden");
           }
         }
+        markSitePreview();
       }
 
       function updateModeUI() {
@@ -579,38 +539,13 @@
 
       function renderHours() {
         var display = getDisplayState();
-        var list = el("previewHoursList");
         var picker = el("panelHoursPicker");
-        list.innerHTML = "";
         picker.innerHTML = "";
 
         for (var i = 0; i < display.openingHours.length; i++) {
           (function (row) {
-            var changed = itemChangedInPreview("openingHours", row);
             var selected = !isNewHours && selectedHoursId === row.id;
-
-            var li = document.createElement("li");
-            li.className = "hours-item" + (selected ? " is-selected" : "") + (changed ? " is-preview-changed" : "");
             var timeLabel = row.closed ? "Closed" : (row.open + " – " + row.close);
-            var pillLabel = changed ? "Preview" : (selected ? "Editing" : "Edit");
-
-            li.innerHTML =
-              '<div class="hours-day-col">' +
-                '<p class="hours-day">' + escapeHtml(row.day) + '</p>' +
-                '<p class="hours-note">' + escapeHtml(row.note || (row.closed ? "Closed" : "Open")) + '</p>' +
-              '</div>' +
-              '<div class="hours-right">' +
-                '<span class="hours-time' + (row.closed ? " hours-time-closed" : "") + '">' + escapeHtml(timeLabel) + '</span>' +
-                '<span class="edit-pill">' + escapeHtml(pillLabel) + '</span>' +
-              '</div>';
-
-            li.addEventListener("click", function () {
-              setPanelOpen(true);
-              setActiveTab("hours");
-              selectHoursRow(row.id);
-            });
-            list.appendChild(li);
-
             var pli = document.createElement("li");
             pli.className = "picker-item" + (selected ? " is-selected" : "");
             pli.innerHTML =
@@ -622,72 +557,17 @@
             picker.appendChild(pli);
           })(display.openingHours[i]);
         }
+        markSitePreview();
       }
 
       function renderTeam() {
         var display = getDisplayState();
-        var list = el("previewTeamList");
         var picker = el("panelTeamPicker");
-        list.innerHTML = "";
         picker.innerHTML = "";
 
         for (var i = 0; i < display.team.length; i++) {
           (function (card) {
-            var changed = itemChangedInPreview("team", card);
             var selected = !isNewTeam && selectedTeamId === card.id;
-            var pillLabel = changed ? "Preview" : (selected ? "Editing" : "Edit");
-
-            var li = document.createElement("li");
-            li.className = "team-card" + (selected ? " is-selected" : "") + (changed ? " is-preview-changed" : "");
-
-            var avatarHtml = isSafePhotoUrl(card.photoUrl)
-              ? '<img class="team-photo" src="' + escapeHtml(card.photoUrl) + '" alt="' + escapeHtml(card.name) + '">'
-              : '<div class="team-avatar">' + escapeHtml(initials(card.name)) + '</div>';
-
-            var langsHtml = "";
-            if (card.languages) {
-              var langs = card.languages.split(",");
-              for (var j = 0; j < langs.length; j++) {
-                var lg = langs[j].trim();
-                if (lg) {
-                  langsHtml += '<span class="lang-tag">' + escapeHtml(lg) + '</span>';
-                }
-              }
-            }
-
-            li.innerHTML =
-              '<div class="team-card-top">' +
-                '<div class="team-identity">' +
-                  avatarHtml +
-                  '<div class="team-name-block">' +
-                    '<p class="team-name">' + escapeHtml(card.name) + '</p>' +
-                    '<p class="team-role">' + escapeHtml(card.role) + '</p>' +
-                  '</div>' +
-                '</div>' +
-                '<span class="edit-pill">' + escapeHtml(pillLabel) + '</span>' +
-              '</div>' +
-              '<p class="team-bio">' + escapeHtml(card.bio || "") + '</p>' +
-              '<div class="team-meta">' + langsHtml + '</div>';
-
-            var imgEl = li.querySelector("img.team-photo");
-            if (imgEl) {
-              imgEl.addEventListener("error", function () {
-                var fallback = document.createElement("div");
-                fallback.className = "team-avatar";
-                fallback.textContent = initials(card.name);
-                if (imgEl.parentNode) {
-                  imgEl.parentNode.replaceChild(fallback, imgEl);
-                }
-              });
-            }
-
-            li.addEventListener("click", function () {
-              setPanelOpen(true);
-              setActiveTab("team");
-              selectTeamCard(card.id);
-            });
-            list.appendChild(li);
-
             var pli = document.createElement("li");
             pli.className = "picker-item" + (selected ? " is-selected" : "");
             pli.innerHTML =
@@ -699,6 +579,7 @@
             picker.appendChild(pli);
           })(display.team[i]);
         }
+        markSitePreview();
       }
 
       // ---------- Services, FAQ and Announcements (shared code) ----------
@@ -720,60 +601,24 @@
         return SIMPLE_SECTIONS[key].prefix + capitalize(field) + "Input";
       }
 
-      // The HTML shown on the left preview for one item
-      function previewHtml(key, item, pillLabel) {
-        var pill = '<span class="edit-pill">' + escapeHtml(pillLabel) + '</span>';
-        if (key === "services") {
-          var price = item.price ? item.price + " som" : "Ask reception";
-          return '<div class="info-top"><p class="info-title">' + escapeHtml(item.name) + '</p>' + pill + '</div>' +
-            '<span class="price-tag">' + escapeHtml(price) + '</span>' +
-            '<p class="info-text">' + escapeHtml(item.description) + '</p>';
-        }
-        if (key === "faq") {
-          return '<div class="info-top"><p class="info-title">' + escapeHtml(item.question) + '</p>' + pill + '</div>' +
-            '<p class="info-text">' + escapeHtml(item.answer) + '</p>';
-        }
-        var dates = item.until ? item.date + " to " + item.until : "From " + item.date;
-        var expired = item.until && item.until < todayIso();
-        return '<div class="info-top"><p class="info-title">' + escapeHtml(item.title) + '</p>' + pill + '</div>' +
-          '<div class="info-dates"><span class="date-tag">' + escapeHtml(dates) + '</span>' +
-          (expired ? '<span class="expired-tag">Expired, remove it</span>' : '') + '</div>' +
-          '<p class="info-text">' + escapeHtml(item.message) + '</p>';
-      }
-
       // The short grey text shown next to the name in the side panel list
       function pickerMeta(key, item) {
-        if (key === "services") { return item.price ? item.price + " som" : "Ask reception"; }
+        if (key === "services") { return item.price ? item.price + " som" : "Price at reception"; }
         if (key === "faq") { return "FAQ"; }
+        if (item.until && item.until < todayIso()) { return item.date + " · expired"; }
         return item.date;
       }
 
-      // Draw one section: the left preview list and the side panel picker
+      // Draw one section's list in the side panel (the site preview is marked afterwards)
       function renderSimple(key) {
         var conf = SIMPLE_SECTIONS[key];
         var items = getDisplayState()[key] || [];
-        var list = el("preview" + capitalize(key) + "List");
         var picker = el("panel" + capitalize(key) + "Picker");
-        list.innerHTML = "";
         picker.innerHTML = "";
 
         for (var i = 0; i < items.length; i++) {
           (function (item) {
-            var changed = itemChangedInPreview(key, item);
             var selected = !simpleIsNew[key] && simpleSelectedId[key] === item.id;
-            var pillLabel = changed ? "Preview" : (selected ? "Editing" : "Edit");
-
-            var li = document.createElement("li");
-            li.className = "info-item" + (key === "services" ? " service-card" : "") +
-              (selected ? " is-selected" : "") + (changed ? " is-preview-changed" : "");
-            li.innerHTML = previewHtml(key, item, pillLabel);
-            li.addEventListener("click", function () {
-              setPanelOpen(true);
-              setActiveTab(key);
-              selectSimple(key, item.id);
-            });
-            list.appendChild(li);
-
             var pli = document.createElement("li");
             pli.className = "picker-item" + (selected ? " is-selected" : "");
             pli.innerHTML =
@@ -784,6 +629,108 @@
             });
             picker.appendChild(pli);
           })(items[i]);
+        }
+        markSitePreview();
+      }
+
+      // ---------- The real MercyMed site in the left preview ----------
+
+      var siteStylesAdded = false;
+      var previewRequestNumber = 0;
+
+      // Ask app.py for the team's English home page filled with these contents.
+      // While an AI proposal waits, the page shows the proposal (nothing is saved yet).
+      function renderSitePreview() {
+        previewRequestNumber += 1;
+        var myNumber = previewRequestNumber;
+        fetch("/api/site-preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ state: getDisplayState() })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            // If a newer preview was asked for meanwhile, ignore this older answer
+            if (myNumber !== previewRequestNumber) { return; }
+            if (!data.ok) {
+              el("sitePreview").innerHTML = '<p class="site-loading">' + escapeHtml(data.error || "Could not draw the site.") + '</p>';
+              return;
+            }
+            addSiteStyles(data.styles || []);
+            el("sitePreview").innerHTML = data.html;
+            markSitePreview();
+          })
+          .catch(function () {
+            el("sitePreview").innerHTML = '<p class="site-loading">Could not load the MercyMed site from app.py.</p>';
+          });
+      }
+
+      // Load the team site's own CSS files once, before cms.css, so the site looks like itself
+      function addSiteStyles(styles) {
+        if (siteStylesAdded) { return; }
+        siteStylesAdded = true;
+        var cmsCss = document.querySelector('link[href="cms.css"]');
+        for (var i = 0; i < styles.length; i++) {
+          var link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = styles[i];
+          document.head.insertBefore(link, cmsCss);
+        }
+      }
+
+      // Which list in the state belongs to a section name used on the page
+      function findItem(section, id) {
+        var items = getDisplayState()[section] || [];
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].id === id) { return items[i]; }
+        }
+        return null;
+      }
+
+      // Only the open tab's item gets the solid "selected" border on the site
+      function isSelectedItem(section, id) {
+        var tab = section === "openingHours" ? "hours" : section;
+        if (tab !== activeTab) { return false; }
+        if (section === "openingHours") { return !isNewHours && selectedHoursId === id; }
+        if (section === "team") { return !isNewTeam && selectedTeamId === id; }
+        return !simpleIsNew[section] && simpleSelectedId[section] === id;
+      }
+
+      // Update the cool-blue borders and the Edit / Editing / Preview labels on the site
+      function markSitePreview() {
+        var items = el("sitePreview").querySelectorAll(".cms-editable");
+        for (var i = 0; i < items.length; i++) {
+          var node = items[i];
+          var section = node.getAttribute("data-cms-section");
+          var id = node.getAttribute("data-cms-id");
+          var item = findItem(section, id);
+          var selected = isSelectedItem(section, id);
+          var changed = item ? itemChangedInPreview(section, item) : false;
+          node.classList.toggle("is-selected", selected);
+          node.classList.toggle("is-preview-changed", changed);
+          var pill = node.querySelector(".edit-pill");
+          if (pill) { pill.textContent = changed ? "Preview" : (selected ? "Editing" : "Edit"); }
+        }
+      }
+
+      // A click on the site: open that item in the editor. Links and forms do nothing here.
+      function onSitePreviewClick(event) {
+        var link = event.target.closest("a, button, summary");
+        if (link) { event.preventDefault(); }
+        var node = event.target.closest(".cms-editable");
+        if (!node) { return; }
+        var section = node.getAttribute("data-cms-section");
+        var id = node.getAttribute("data-cms-id");
+        setPanelOpen(true);
+        if (section === "openingHours") {
+          setActiveTab("hours");
+          selectHoursRow(id);
+        } else if (section === "team") {
+          setActiveTab("team");
+          selectTeamCard(id);
+        } else {
+          setActiveTab(section);
+          selectSimple(section, id);
         }
       }
 
@@ -840,6 +787,9 @@
           if (unsafe.test(payload[conf.fields[f]])) {
             return "Blocked unsafe text: HTML tags like <script> and javascript: links are not allowed.";
           }
+        }
+        if (key === "services" && payload.photoUrl && !isSafePhotoUrl(payload.photoUrl)) {
+          return "Photo URL must start with https://, http://, or / (or leave blank).";
         }
         if (key === "services" && payload.price && !/^\d+$/.test(payload.price.replace(/\s/g, ""))) {
           return "Blocked invalid price '" + payload.price + "': use a positive whole number of som, like 1200.";
@@ -931,6 +881,7 @@
         renderSimple("services");
         renderSimple("faq");
         renderSimple("announcements");
+        renderSitePreview();
       }
 
       function syncClosedToggleUI() {
@@ -1314,6 +1265,8 @@
 
       // Wire events
       el("togglePanelBtn").addEventListener("click", function () { setPanelOpen(!panelOpen); });
+      el("sitePreview").addEventListener("click", onSitePreviewClick);
+      el("sitePreview").addEventListener("submit", function (event) { event.preventDefault(); });
       el("closePanelBtn").addEventListener("click", function () { setPanelOpen(false); });
       el("tabHoursBtn").addEventListener("click", function () { setActiveTab("hours"); });
       el("tabTeamBtn").addEventListener("click", function () { setActiveTab("team"); });

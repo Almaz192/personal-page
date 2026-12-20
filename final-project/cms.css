@@ -1,19 +1,23 @@
 /* Reset default spacing and include padding inside element widths */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* Base page font, text size, colors, and full-height shell */
+/* Full-height page with a light ice-blue background */
 html, body {
   width: 100%;
   height: 100%;
+  background-color: #F4F8FC;
+}
+
+/* CMS font, text size and color (the team site inside the preview keeps its own fonts) */
+.topbar, .intro-bar, .add-row, .preview-banner, .cms-panel {
   font-family: Verdana, sans-serif;
   font-size: 14px;
   color: #1E293B;
-  background-color: #F4F8FC;
   line-height: 1.5;
 }
 
-/* Serif font for all section headings and titles */
-h1, h2, h3, .brand-title, .ai-box-title, .direct-title, .editor-title, .preview-banner-title, .ai-proposal-title {
+/* Serif font for the CMS headings and titles */
+.intro-title, .panel-title, .brand-title, .ai-box-title, .direct-title, .editor-title, .preview-banner-title, .ai-proposal-title {
   font-family: Georgia, serif;
 }
 
@@ -144,7 +148,7 @@ h1, h2, h3, .brand-title, .ai-box-title, .direct-title, .editor-title, .preview-
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: 980px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 16px;
 }
@@ -181,136 +185,71 @@ h1, h2, h3, .brand-title, .ai-box-title, .direct-title, .editor-title, .preview-
 .legend-dashed { border: 2px dashed #93C5FD; color: #1E3A5F; }
 .legend-solid { border: 3px solid #1D4ED8; color: #1D4ED8; }
 
-/* White rounded card for each editable clinic section */
-.block-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px;
-  border-radius: 12px;
-  background-color: #FFFFFF;
-  border: 1px solid #CBD5E1;
-}
-.block-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-.block-head-left { display: flex; flex-direction: column; gap: 2px; }
-.block-title { font-size: 19px; color: #1E3A5F; }
-.block-subtitle { font-size: 13px; color: #475569; }
+/* Row of quick "+ Add" buttons above the site */
+.add-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* Lists holding editable Opening Hours rows and Team Cards */
-.hours-list { display: flex; flex-direction: column; gap: 10px; list-style: none; }
-.team-list { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12px; list-style: none; }
+/* White frame that holds the team's real MercyMed page */
+.site-preview {
+  border-radius: 12px;
+  border: 1px solid #CBD5E1;
+  background-color: #FFFFFF;
+  overflow-y: hidden;
+}
+.site-loading { padding: 24px; font-family: Verdana, sans-serif; color: #475569; }
 
 /* Cool-blue editable borders: light blue dashed, bright blue hover, thick solid selected */
-.hours-item, .team-card, .picker-item, .info-item {
+.cms-editable, .picker-item {
   border-radius: 12px;
   border: 2px dashed #93C5FD;
-  background-color: #FFFFFF;
   cursor: pointer;
 }
-.hours-item:hover, .team-card:hover, .picker-item:hover, .info-item:hover {
+.picker-item { background-color: #FFFFFF; }
+.cms-editable:hover, .picker-item:hover {
   border: 2px dashed #2563EB;
-  background-color: #EFF6FF;
 }
-.hours-item.is-selected, .team-card.is-selected, .picker-item.is-selected, .info-item.is-selected {
+.picker-item:hover { background-color: #EFF6FF; }
+.cms-editable.is-selected, .picker-item.is-selected {
   border: 3px solid #1D4ED8;
-  background-color: #DBEAFE;
 }
-.hours-item.is-preview-changed, .team-card.is-preview-changed, .info-item.is-preview-changed {
+.picker-item.is-selected { background-color: #DBEAFE; }
+.cms-editable.is-preview-changed {
   border: 3px solid #1E3A5F;
-  background-color: #E3ECF7;
 }
 
-/* Layout inside each Opening Hours row */
-.hours-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px 14px;
-}
-.hours-day-col { display: flex; flex-direction: column; min-width: 130px; }
-.hours-day { font-size: 14px; font-weight: 700; color: #1E3A5F; }
-.hours-note { font-size: 12px; color: #475569; }
-.hours-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.hours-time {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background-color: #F4F8FC;
-  color: #1E293B;
-  font-size: 13px;
-  font-weight: 700;
-}
-.hours-time-closed { background-color: #FEE2E2; color: #991B1B; }
+/* Opening hours lines in the site's contact block */
+.cms-line { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; }
 
-/* Small Edit pill that lights up bright blue on hover */
+/* Announcement block that app.py adds under the site's first section */
+.cms-announcement { display: flex; flex-direction: column; gap: 8px; padding: 16px; margin-bottom: 12px; }
+
+/* Small Edit pill on each editable item; it lights up bright blue on hover */
 .edit-pill {
+  display: inline-flex;
+  margin: 0 6px 6px 0;
   padding: 3px 10px;
   border-radius: 999px;
+  font-family: Verdana, sans-serif;
   font-size: 11px;
   font-weight: 700;
-  color: #60A5FA;
+  line-height: 1.4;
+  color: #1E3A5F;
   background-color: #F4F8FC;
   border: 1px solid #BFDBFE;
 }
-.hours-item:hover .edit-pill, .team-card:hover .edit-pill, .info-item:hover .edit-pill {
+.cms-editable:hover .edit-pill {
   background-color: #2563EB;
   border-color: #2563EB;
   color: #FFFFFF;
 }
-.hours-item.is-selected .edit-pill, .team-card.is-selected .edit-pill, .info-item.is-selected .edit-pill {
+.cms-editable.is-selected .edit-pill {
   background-color: #1D4ED8;
   border-color: #1D4ED8;
   color: #FFFFFF;
 }
-.hours-item.is-preview-changed .edit-pill, .team-card.is-preview-changed .edit-pill, .info-item.is-preview-changed .edit-pill {
+.cms-editable.is-preview-changed .edit-pill {
   background-color: #1E3A5F;
   border-color: #1E3A5F;
   color: #FFFFFF;
-}
-
-/* Layout inside each Team Card */
-.team-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 1 1 250px;
-  padding: 16px;
-}
-.team-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.team-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.team-avatar {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
-  background-color: #E3ECF7;
-  color: #1E3A5F;
-  font-size: 13px;
-  font-weight: 700;
-}
-.team-photo {
-  flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
-  object-fit: cover;
-  border: 1px solid #CBD5E1;
-}
-.team-name-block { display: flex; flex-direction: column; min-width: 0; }
-.team-name { font-size: 14px; font-weight: 700; color: #1E3A5F; }
-.team-role { font-size: 12px; font-weight: 700; color: #2E7D32; }
-.team-bio { font-size: 13px; color: #334155; }
-.team-meta { display: flex; flex-wrap: wrap; gap: 6px; }
-.lang-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background-color: #F4F8FC;
-  color: #1E3A5F;
-  font-size: 11px;
 }
 
 /* Right Staff CMS side panel on light ice-blue background */
@@ -477,51 +416,6 @@ h1, h2, h3, .brand-title, .ai-box-title, .direct-title, .editor-title, .preview-
 .editor-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .editor-actions-left { display: flex; flex-direction: row; gap: 8px; }
 .panel-footer-note { font-size: 12px; color: #475569; }
-
-/* Services as a wrapping row of cards, FAQ and Announcements as a column of rows */
-.service-list { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12px; list-style: none; }
-.info-list { display: flex; flex-direction: column; gap: 10px; list-style: none; }
-
-/* Inside layout of each Service, FAQ or Announcement box */
-.info-item { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
-
-/* Service cards share one row and wrap to the next line when space runs out */
-.service-card { flex: 1 1 250px; }
-
-/* Title on the left, Edit pill on the right */
-.info-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.info-title { font-size: 14px; font-weight: 700; color: #1E3A5F; }
-.info-text { font-size: 13px; color: #334155; }
-
-/* Green price pill for services */
-.price-tag {
-  align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background-color: #DCFCE7;
-  color: #166534;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-/* Date pill and red Expired pill for announcements */
-.info-dates { display: flex; flex-wrap: wrap; gap: 6px; }
-.date-tag {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background-color: #F4F8FC;
-  color: #1E3A5F;
-  font-size: 12px;
-  font-weight: 700;
-}
-.expired-tag {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background-color: #FEE2E2;
-  color: #991B1B;
-  font-size: 12px;
-  font-weight: 700;
-}
 
 /* Helper class to hide toggled panels and fields */
 .is-hidden { display: none; }
