@@ -1,0 +1,9 @@
+# Secret keys and the local Python environment never go to GitHub
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+# Local copy of the CMS content (Supabase holds the real data on Render)
+cms_data.json
+.DS_Store

@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MercyMed Staff CMS</title>
+  <link rel="stylesheet" href="cms.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Preview Canvas -->
+    <div class="preview-pane">
+      <div class="topbar">
+        <div class="brand-group">
+          <div class="brand-mark">M</div>
+          <div class="brand-text">
+            <p class="brand-title">MERCY<span class="brand-accent">MED</span> Staff CMS</p>
+            <p class="brand-subtitle">Tunguch microdistrict, Bishkek · 5 editable sections</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-chip" id="modeChip">Loading mode...</span>
+          <button type="button" class="btn btn-blue" id="togglePanelBtn">Hide Staff CMS</button>
+        </div>
+      </div>
+
+      <div class="preview-content">
+        <div class="preview-banner is-hidden" id="previewBanner">
+          <div class="preview-banner-text">
+            <p class="preview-banner-title">Pending AI Proposal Preview — Not Saved Yet</p>
+            <p class="preview-banner-sub" id="previewBannerSub">Review highlighted cool-blue items below before approving.</p>
+          </div>
+          <div class="preview-banner-actions">
+            <button type="button" class="btn btn-blue btn-sm" id="bannerApproveBtn">Approve &amp; Save</button>
+            <button type="button" class="btn btn-sm" id="bannerDiscardBtn">Discard</button>
+          </div>
+        </div>
+
+        <div class="intro-bar">
+          <div>
+            <h1 class="intro-title">Clinic Sections Preview</h1>
+            <p class="intro-subtitle">Click any dashed cool-blue item directly to edit with 0 AI tokens, or use the AI box in the side panel.</p>
+          </div>
+          <div class="legend-row">
+            <span class="legend-pill legend-dashed">Dashed = Editable</span>
+            <span class="legend-pill legend-solid">Solid = Selected</span>
+          </div>
+        </div>
+
+        <!-- Section 1: Opening Hours -->
+        <div class="block-card">
+          <div class="block-head">
+            <div class="block-head-left">
+              <h2 class="block-title">Opening Hours</h2>
+              <p class="block-subtitle">Strict 24-hour clock validation blocks fake times like 27:00.</p>
+            </div>
+            <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddHoursBtn">+ Add Row</button>
+          </div>
+          <ul class="hours-list" id="previewHoursList"></ul>
+        </div>
+
+        <!-- Section 2: Team Cards -->
+        <div class="block-card">
+          <div class="block-head">
+            <div class="block-head-left">
+              <h2 class="block-title">Our Team</h2>
+              <p class="block-subtitle">Click any card to edit name, role, languages, bio, or photo URL.</p>
+            </div>
+            <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddTeamBtn">+ Add Member</button>
+          </div>
+          <ul class="team-list" id="previewTeamList"></ul>
+        </div>
+
+        <!-- Section 3: Services -->
+        <div class="block-card">
+          <div class="block-head">
+            <div class="block-head-left">
+              <h2 class="block-title">Services &amp; Prices</h2>
+              <p class="block-subtitle">Prices in som. Leave blank to show "Ask reception". Negative prices are blocked.</p>
+            </div>
+            <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddServicesBtn">+ Add Service</button>
+          </div>
+          <ul class="service-list" id="previewServicesList"></ul>
+        </div>
+
+        <!-- Section 4: FAQ -->
+        <div class="block-card">
+          <div class="block-head">
+            <div class="block-head-left">
+              <h2 class="block-title">Frequently Asked Questions</h2>
+              <p class="block-subtitle">Click a question to edit it or its answer.</p>
+            </div>
+            <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddFaqBtn">+ Add Question</button>
+          </div>
+          <ul class="info-list" id="previewFaqList"></ul>
+        </div>
+
+        <!-- Section 5: Announcements -->
+        <div class="block-card">
+          <div class="block-head">
+            <div class="block-head-left">
+              <h2 class="block-title">Announcements</h2>
+              <p class="block-subtitle">Promotions and news with dates (YYYY-MM-DD). Expired ones are marked so you can remove them.</p>
+            </div>
+            <button type="button" class="btn btn-ghost-blue btn-sm" id="previewAddAnnouncementsBtn">+ Add Announcement</button>
+          </div>
+          <ul class="info-list" id="previewAnnouncementsList"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Toggleable Staff CMS Side Panel -->
+    <div class="cms-panel" id="cmsPanel">
+      <div class="panel-head">
+        <div class="panel-head-text">
+          <h3 class="panel-title">Staff CMS Panel</h3>
+          <p class="panel-subtitle">Hours, Team, Services, FAQ &amp; Announcements</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="closePanelBtn">Hide</button>
+      </div>
+
+      <!-- Ask AI in Plain English box at TOP of side panel -->
+      <div class="ai-box">
+        <div class="ai-box-head">
+          <p class="ai-box-title">Ask AI in Plain English</p>
+          <span class="badge badge-blue" id="aiBadge">gemini-2.5-flash</span>
+        </div>
+        <p class="ai-help">AI proposes edits for Preview first. Nothing saves until you click Approve &amp; Save.</p>
+        <textarea class="ai-textarea" id="aiPromptInput" placeholder="Example: Change Saturday hours to 09:00-15:00, Set EKG price to 1200, or Add FAQ Do you accept walk-ins? Yes."></textarea>
+        <div class="ai-chips">
+          <button type="button" class="chip-btn" data-prompt="Change Saturday hours to 09:00-15:00">Sat 09:00-15:00</button>
+          <button type="button" class="chip-btn" data-prompt="Close Sunday">Close Sunday</button>
+          <button type="button" class="chip-btn" data-prompt="Add Public Holidays closed">Add Holiday</button>
+          <button type="button" class="chip-btn" data-prompt="Set Monday hours to 27:00-18:00">Test 27:00 block</button>
+          <button type="button" class="chip-btn" data-prompt="Add Aida Sultanova, Pediatrician, Speaks Kyrgyz, Russian">Add Dr. Aida</button>
+          <button type="button" class="chip-btn" data-prompt="Set EKG price to 1200">EKG 1200 som</button>
+          <button type="button" class="chip-btn" data-prompt="Set EKG price to -500">Test -500 block</button>
+          <button type="button" class="chip-btn" data-prompt="Add FAQ Do you accept walk-ins? Yes, during opening hours.">Add FAQ</button>
+          <button type="button" class="chip-btn" data-prompt="Post announcement Holiday hours: Closed on January 1 on 2026-12-28 until 2027-01-02">Add Announcement</button>
+          <button type="button" class="chip-btn" data-prompt="Add FAQ &lt;script&gt;alert(1)&lt;/script&gt;? test">Test script block</button>
+        </div>
+        <div class="ai-actions">
+          <span class="field-hint" id="aiModeHint">Preview before save</span>
+          <button type="button" class="btn btn-blue btn-sm" id="aiProposeBtn">Propose Edit</button>
+        </div>
+
+        <div class="alert alert-error is-hidden" id="aiErrorBox"></div>
+
+        <div class="ai-proposal is-hidden" id="aiProposalBox">
+          <p class="ai-proposal-title">Proposed Preview Ready</p>
+          <p class="ai-proposal-summary" id="aiProposalSummary"></p>
+          <ul class="diff-list" id="aiDiffList"></ul>
+          <div class="proposal-btns">
+            <button type="button" class="btn btn-blue btn-sm" id="aiApproveBtn">Approve &amp; Save</button>
+            <button type="button" class="btn btn-sm" id="aiDiscardBtn">Discard</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert alert-success is-hidden" id="panelSuccessBox"></div>
+      <div class="alert alert-error is-hidden" id="panelErrorBox"></div>
+
+      <!-- Direct Clicks Section (0 tokens) -->
+      <div class="direct-section">
+        <div class="direct-head">
+          <p class="direct-title">Direct Edit</p>
+          <span class="badge badge-green">0 tokens</span>
+        </div>
+
+        <div class="tab-row">
+          <button type="button" class="tab-btn is-active" id="tabHoursBtn">Opening Hours</button>
+          <button type="button" class="tab-btn" id="tabTeamBtn">Team Cards</button>
+          <button type="button" class="tab-btn" id="tabServicesBtn">Services</button>
+          <button type="button" class="tab-btn" id="tabFaqBtn">FAQ</button>
+          <button type="button" class="tab-btn" id="tabAnnouncementsBtn">Announcements</button>
+        </div>
+
+        <!-- Hours Picker -->
+        <div class="direct-section" id="hoursSectionPane">
+          <div class="direct-head">
+            <span class="field-hint">Click a row below or on the left preview</span>
+            <button type="button" class="btn btn-ghost-blue btn-sm" id="panelAddHoursBtn">+ Add Row</button>
+          </div>
+          <ul class="picker-list" id="panelHoursPicker"></ul>
+
+          <div class="editor-card" id="hoursEditorCard">
+            <p class="editor-title" id="hoursEditorTitle">Select a row to edit</p>
+
+            <div class="field-group">
+              <span class="field-label">Day / Label</span>
+              <input type="text" class="text-input" id="hrsDayInput" placeholder="e.g. Monday or Public Holidays">
+            </div>
+
+            <div class="closed-toggle-row">
+              <span class="field-label">Status</span>
+              <button type="button" class="btn btn-sm" id="hrsClosedToggleBtn">Open</button>
+            </div>
+
+            <div class="field-row" id="hrsTimeFields">
+              <div class="field-half">
+                <span class="field-label">Open (HH:MM)</span>
+                <input type="text" class="text-input" id="hrsOpenInput" placeholder="08:30" maxlength="5">
+              </div>
+              <div class="field-half">
+                <span class="field-label">Close (HH:MM)</span>
+                <input type="text" class="text-input" id="hrsCloseInput" placeholder="18:00" maxlength="5">
+              </div>
+            </div>
+            <p class="field-hint">24-hour format (00:00–23:59). Values like 27:00 are blocked.</p>
+
+            <div class="field-group">
+              <span class="field-label">Note</span>
+              <input type="text" class="text-input" id="hrsNoteInput" placeholder="e.g. Walk-ins &amp; scheduled visits">
+            </div>
+
+            <div class="alert alert-error is-hidden" id="hrsValidationError"></div>
+
+            <div class="editor-actions">
+              <div class="editor-actions-left">
+                <button type="button" class="btn btn-amber btn-sm" id="hrsSaveBtn">Save Row</button>
+                <button type="button" class="btn btn-sm" id="hrsCancelBtn">Clear</button>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm is-hidden" id="hrsRemoveBtn">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Team Picker -->
+        <div class="direct-section is-hidden" id="teamSectionPane">
+          <div class="direct-head">
+            <span class="field-hint">Click a card below or on the left preview</span>
+            <button type="button" class="btn btn-ghost-blue btn-sm" id="panelAddTeamBtn">+ Add Member</button>
+          </div>
+          <ul class="picker-list" id="panelTeamPicker"></ul>
+
+          <div class="editor-card" id="teamEditorCard">
+            <p class="editor-title" id="teamEditorTitle">Select a team card to edit</p>
+
+            <div class="field-group">
+              <span class="field-label">Full Name</span>
+              <input type="text" class="text-input" id="tmNameInput" placeholder="e.g. Aida Sultanova">
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Role / Specialty</span>
+              <input type="text" class="text-input" id="tmRoleInput" placeholder="e.g. Pediatrics / Family Medicine">
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Languages</span>
+              <input type="text" class="text-input" id="tmLangInput" placeholder="e.g. Kyrgyz, Russian, English">
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Short Bio (1–2 sentences)</span>
+              <textarea class="text-area" id="tmBioInput" placeholder="Brief introduction for patients..."></textarea>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Photo URL (optional)</span>
+              <input type="text" class="text-input" id="tmPhotoInput" placeholder="https://...">
+            </div>
+
+            <div class="alert alert-error is-hidden" id="tmValidationError"></div>
+
+            <div class="editor-actions">
+              <div class="editor-actions-left">
+                <button type="button" class="btn btn-amber btn-sm" id="tmSaveBtn">Save Card</button>
+                <button type="button" class="btn btn-sm" id="tmCancelBtn">Clear</button>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm is-hidden" id="tmRemoveBtn">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Services Picker -->
+        <div class="direct-section is-hidden" id="servicesSectionPane">
+          <div class="direct-head">
+            <span class="field-hint">Click a service below or on the left preview</span>
+            <button type="button" class="btn btn-ghost-blue btn-sm" id="panelAddServicesBtn">+ Add Service</button>
+          </div>
+          <ul class="picker-list" id="panelServicesPicker"></ul>
+
+          <div class="editor-card">
+            <p class="editor-title" id="svcEditorTitle">Select a service to edit</p>
+            <div class="field-group">
+              <span class="field-label">Service Name</span>
+              <input type="text" class="text-input" id="svcNameInput" placeholder="e.g. Ultrasound">
+            </div>
+            <div class="field-group">
+              <span class="field-label">Price in som (optional)</span>
+              <input type="text" class="text-input" id="svcPriceInput" placeholder="e.g. 1200 (blank = Ask reception)">
+            </div>
+            <div class="field-group">
+              <span class="field-label">Description</span>
+              <textarea class="text-area" id="svcDescriptionInput" placeholder="One short sentence for patients..."></textarea>
+            </div>
+            <div class="alert alert-error is-hidden" id="svcValidationError"></div>
+            <div class="editor-actions">
+              <div class="editor-actions-left">
+                <button type="button" class="btn btn-amber btn-sm" id="svcSaveBtn">Save Service</button>
+                <button type="button" class="btn btn-sm" id="svcCancelBtn">Clear</button>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm is-hidden" id="svcRemoveBtn">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- FAQ Picker -->
+        <div class="direct-section is-hidden" id="faqSectionPane">
+          <div class="direct-head">
+            <span class="field-hint">Click a question below or on the left preview</span>
+            <button type="button" class="btn btn-ghost-blue btn-sm" id="panelAddFaqBtn">+ Add Question</button>
+          </div>
+          <ul class="picker-list" id="panelFaqPicker"></ul>
+
+          <div class="editor-card">
+            <p class="editor-title" id="faqEditorTitle">Select a question to edit</p>
+            <div class="field-group">
+              <span class="field-label">Question</span>
+              <input type="text" class="text-input" id="faqQuestionInput" placeholder="e.g. Do you accept walk-ins?">
+            </div>
+            <div class="field-group">
+              <span class="field-label">Answer</span>
+              <textarea class="text-area" id="faqAnswerInput" placeholder="Short, clear answer for patients..."></textarea>
+            </div>
+            <div class="alert alert-error is-hidden" id="faqValidationError"></div>
+            <div class="editor-actions">
+              <div class="editor-actions-left">
+                <button type="button" class="btn btn-amber btn-sm" id="faqSaveBtn">Save Question</button>
+                <button type="button" class="btn btn-sm" id="faqCancelBtn">Clear</button>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm is-hidden" id="faqRemoveBtn">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Announcements Picker -->
+        <div class="direct-section is-hidden" id="announcementsSectionPane">
+          <div class="direct-head">
+            <span class="field-hint">Click an announcement below or on the left preview</span>
+            <button type="button" class="btn btn-ghost-blue btn-sm" id="panelAddAnnouncementsBtn">+ Add Announcement</button>
+          </div>
+          <ul class="picker-list" id="panelAnnouncementsPicker"></ul>
+
+          <div class="editor-card">
+            <p class="editor-title" id="annEditorTitle">Select an announcement to edit</p>
+            <div class="field-group">
+              <span class="field-label">Title</span>
+              <input type="text" class="text-input" id="annTitleInput" placeholder="e.g. Holiday hours">
+            </div>
+            <div class="field-row">
+              <div class="field-half">
+                <span class="field-label">Start date</span>
+                <input type="text" class="text-input" id="annDateInput" placeholder="2026-12-28" maxlength="10">
+              </div>
+              <div class="field-half">
+                <span class="field-label">End date (optional)</span>
+                <input type="text" class="text-input" id="annUntilInput" placeholder="2027-01-02" maxlength="10">
+              </div>
+            </div>
+            <p class="field-hint">Dates use YYYY-MM-DD. Fake days like 2026-02-30 are blocked.</p>
+            <div class="field-group">
+              <span class="field-label">Message</span>
+              <textarea class="text-area" id="annMessageInput" placeholder="What patients need to know..."></textarea>
+            </div>
+            <div class="alert alert-error is-hidden" id="annValidationError"></div>
+            <div class="editor-actions">
+              <div class="editor-actions-left">
+                <button type="button" class="btn btn-amber btn-sm" id="annSaveBtn">Save Announcement</button>
+                <button type="button" class="btn btn-sm" id="annCancelBtn">Clear</button>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm is-hidden" id="annRemoveBtn">Remove</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="panel-footer-note">Direct clicks run locally with 0 AI tokens. Your existing MercyMed site files stay untouched. <span id="storageNote"></span></p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var savedState = { openingHours: [], team: [], services: [], faq: [], announcements: [] };
+      var pendingProposal = null;
+      var appMode = "offline";
+      var modelName = "gemini-2.5-flash";
+      var aiReady = false;
+      var activeTab = "hours";
+      var panelOpen = true;
+
+      var selectedHoursId = null;
+      var isNewHours = false;
+      var hrsClosedDraft = false;
+      var hrsConfirmRemove = false;
+
+      var selectedTeamId = null;
+      var isNewTeam = false;
+      var tmConfirmRemove = false;
+
+      // Settings for the three newer sections (Services, FAQ, Announcements).
+      // They all work the same way, so one set of functions below handles all three.
+      // Each input id is: prefix + field name with a capital letter + "Input" (e.g. svcPriceInput).
+      var SIMPLE_SECTIONS = {
+        services: { prefix: "svc", api: "/api/services", fields: ["name", "price", "description"], required: ["name"], titleField: "name", noun: "service" },
+        faq: { prefix: "faq", api: "/api/faq", fields: ["question", "answer"], required: ["question", "answer"], titleField: "question", noun: "question" },
+        announcements: { prefix: "ann", api: "/api/announcements", fields: ["title", "date", "until", "message"], required: ["title", "date", "message"], titleField: "title", noun: "announcement" }
+      };
+      // Which item is selected in each section, whether we are adding a new one, and the 2-click remove check
+      var simpleSelectedId = { services: null, faq: null, announcements: null };
+      var simpleIsNew = { services: false, faq: false, announcements: false };
+      var simpleConfirmRemove = { services: false, faq: false, announcements: false };
+
+      // Tab name -> [tab button id, pane id]
+      var TABS = {
+        hours: ["tabHoursBtn", "hoursSectionPane"],
+        team: ["tabTeamBtn", "teamSectionPane"],
+        services: ["tabServicesBtn", "servicesSectionPane"],
+        faq: ["tabFaqBtn", "faqSectionPane"],
+        announcements: ["tabAnnouncementsBtn", "announcementsSectionPane"]
+      };
+
+      var el = function (id) { return document.getElementById(id); };
+
+      function escapeHtml(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function initials(name) {
+        var parts = String(name || "").trim().split(/\s+/);
+        if (!parts.length || !parts[0]) { return "?"; }
+        if (parts.length === 1) { return parts[0].slice(0, 2).toUpperCase(); }
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function isSafePhotoUrl(url) {
+        var s = String(url || "").trim().toLowerCase();
+        return s.startsWith("https://") || s.startsWith("http://") || s.startsWith("/");
+      }
+
+      function validateTimeClient(raw, label) {
+        var v = String(raw || "").trim();
+        if (!v) {
+          return { ok: false, error: label + " is required when open (HH:MM, 00:00–23:59)." };
+        }
+        var m = /^(\d{1,2}):(\d{2})$/.exec(v);
+        if (!m) {
+          return { ok: false, error: "Invalid " + label + " '" + v + "'. Use 24-hour HH:MM (00:00–23:59)." };
+        }
+        var h = parseInt(m[1], 10);
+        var min = parseInt(m[2], 10);
+        if (h < 0 || h > 23) {
+          return { ok: false, error: "Blocked invalid " + label + " '" + v + "': hour must be 00–23." };
+        }
+        if (min < 0 || min > 59) {
+          return { ok: false, error: "Blocked invalid " + label + " '" + v + "': minutes must be 00–59." };
+        }
+        var pad = (h < 10 ? "0" : "") + h + ":" + (min < 10 ? "0" : "") + min;
+        return { ok: true, value: pad, mins: h * 60 + min };
+      }
+
+      function showAlert(id, msg) {
+        var node = el(id);
+        if (!msg) {
+          node.textContent = "";
+          node.classList.add("is-hidden");
+        } else {
+          node.textContent = msg;
+          node.classList.remove("is-hidden");
+        }
+      }
+
+      function flashSuccess(msg) {
+        showAlert("panelErrorBox", "");
+        showAlert("panelSuccessBox", msg);
+        window.setTimeout(function () {
+          showAlert("panelSuccessBox", "");
+        }, 4000);
+      }
+
+      function getDisplayState() {
+        return pendingProposal ? pendingProposal.proposedState : savedState;
+      }
+
+      function itemChangedInPreview(section, item) {
+        if (!pendingProposal) { return false; }
+        var origList = savedState[section] || [];
+        var found = null;
+        for (var i = 0; i < origList.length; i++) {
+          if (origList[i].id === item.id) { found = origList[i]; break; }
+        }
+        if (!found) { return true; }
+        return JSON.stringify(found) !== JSON.stringify(item);
+      }
+
+      function setPanelOpen(open) {
+        panelOpen = open;
+        if (open) {
+          el("cmsPanel").classList.remove("is-hidden");
+          el("togglePanelBtn").textContent = "Hide Staff CMS";
+        } else {
+          el("cmsPanel").classList.add("is-hidden");
+          el("togglePanelBtn").textContent = "Open Staff CMS";
+        }
+      }
+
+      // Show one tab's editor and hide the other four
+      function setActiveTab(tab) {
+        activeTab = tab;
+        for (var name in TABS) {
+          if (name === tab) {
+            el(TABS[name][0]).classList.add("is-active");
+            el(TABS[name][1]).classList.remove("is-hidden");
+          } else {
+            el(TABS[name][0]).classList.remove("is-active");
+            el(TABS[name][1]).classList.add("is-hidden");
+          }
+        }
+      }
+
+      function updateModeUI() {
+        var chip = el("modeChip");
+        var badge = el("aiBadge");
+        var hint = el("aiModeHint");
+        if (appMode === "offline") {
+          chip.textContent = "Offline Mode · 0 tokens";
+          chip.classList.remove("status-chip-ai");
+          badge.textContent = "Offline parser · 0 tokens";
+          hint.textContent = "Local preview parser (no API key)";
+        } else if (aiReady) {
+          chip.textContent = "AI Ready · " + modelName;
+          chip.classList.add("status-chip-ai");
+          badge.textContent = modelName + " · Antigravity SDK";
+          hint.textContent = "Preview before save";
+        } else {
+          chip.textContent = "AI Key Needed · " + modelName;
+          chip.classList.remove("status-chip-ai");
+          badge.textContent = modelName + " (key missing)";
+          hint.textContent = "Set GEMINI_API_KEY or use --offline";
+        }
+      }
+
+      function renderProposalUI() {
+        if (!pendingProposal) {
+          el("previewBanner").classList.add("is-hidden");
+          el("aiProposalBox").classList.add("is-hidden");
+          return;
+        }
+        el("previewBanner").classList.remove("is-hidden");
+        el("previewBannerSub").textContent = pendingProposal.summary || "Review highlighted cool-blue changes below.";
+        el("aiProposalBox").classList.remove("is-hidden");
+        el("aiProposalSummary").textContent = pendingProposal.summary || "Proposed changes ready.";
+
+        var diffList = el("aiDiffList");
+        diffList.innerHTML = "";
+        var changes = pendingProposal.changes || [];
+        if (!changes.length) {
+          var emptyLi = document.createElement("li");
+          emptyLi.className = "diff-item";
+          emptyLi.textContent = "No differences detected from saved content.";
+          diffList.appendChild(emptyLi);
+        } else {
+          for (var i = 0; i < changes.length; i++) {
+            var li = document.createElement("li");
+            li.className = "diff-item";
+            li.textContent = changes[i];
+            diffList.appendChild(li);
+          }
+        }
+      }
+
+      function renderHours() {
+        var display = getDisplayState();
+        var list = el("previewHoursList");
+        var picker = el("panelHoursPicker");
+        list.innerHTML = "";
+        picker.innerHTML = "";
+
+        for (var i = 0; i < display.openingHours.length; i++) {
+          (function (row) {
+            var changed = itemChangedInPreview("openingHours", row);
+            var selected = !isNewHours && selectedHoursId === row.id;
+
+            var li = document.createElement("li");
+            li.className = "hours-item" + (selected ? " is-selected" : "") + (changed ? " is-preview-changed" : "");
+            var timeLabel = row.closed ? "Closed" : (row.open + " – " + row.close);
+            var pillLabel = changed ? "Preview" : (selected ? "Editing" : "Edit");
+
+            li.innerHTML =
+              '<div class="hours-day-col">' +
+                '<p class="hours-day">' + escapeHtml(row.day) + '</p>' +
+                '<p class="hours-note">' + escapeHtml(row.note || (row.closed ? "Closed" : "Open")) + '</p>' +
+              '</div>' +
+              '<div class="hours-right">' +
+                '<span class="hours-time' + (row.closed ? " hours-time-closed" : "") + '">' + escapeHtml(timeLabel) + '</span>' +
+                '<span class="edit-pill">' + escapeHtml(pillLabel) + '</span>' +
+              '</div>';
+
+            li.addEventListener("click", function () {
+              setPanelOpen(true);
+              setActiveTab("hours");
+              selectHoursRow(row.id);
+            });
+            list.appendChild(li);
+
+            var pli = document.createElement("li");
+            pli.className = "picker-item" + (selected ? " is-selected" : "");
+            pli.innerHTML =
+              '<span class="picker-name">' + escapeHtml(row.day) + '</span>' +
+              '<span class="picker-meta">' + escapeHtml(timeLabel) + '</span>';
+            pli.addEventListener("click", function () {
+              selectHoursRow(row.id);
+            });
+            picker.appendChild(pli);
+          })(display.openingHours[i]);
+        }
+      }
+
+      function renderTeam() {
+        var display = getDisplayState();
+        var list = el("previewTeamList");
+        var picker = el("panelTeamPicker");
+        list.innerHTML = "";
+        picker.innerHTML = "";
+
+        for (var i = 0; i < display.team.length; i++) {
+          (function (card) {
+            var changed = itemChangedInPreview("team", card);
+            var selected = !isNewTeam && selectedTeamId === card.id;
+            var pillLabel = changed ? "Preview" : (selected ? "Editing" : "Edit");
+
+            var li = document.createElement("li");
+            li.className = "team-card" + (selected ? " is-selected" : "") + (changed ? " is-preview-changed" : "");
+
+            var avatarHtml = isSafePhotoUrl(card.photoUrl)
+              ? '<img class="team-photo" src="' + escapeHtml(card.photoUrl) + '" alt="' + escapeHtml(card.name) + '">'
+              : '<div class="team-avatar">' + escapeHtml(initials(card.name)) + '</div>';
+
+            var langsHtml = "";
+            if (card.languages) {
+              var langs = card.languages.split(",");
+              for (var j = 0; j < langs.length; j++) {
+                var lg = langs[j].trim();
+                if (lg) {
+                  langsHtml += '<span class="lang-tag">' + escapeHtml(lg) + '</span>';
+                }
+              }
+            }
+
+            li.innerHTML =
+              '<div class="team-card-top">' +
+                '<div class="team-identity">' +
+                  avatarHtml +
+                  '<div class="team-name-block">' +
+                    '<p class="team-name">' + escapeHtml(card.name) + '</p>' +
+                    '<p class="team-role">' + escapeHtml(card.role) + '</p>' +
+                  '</div>' +
+                '</div>' +
+                '<span class="edit-pill">' + escapeHtml(pillLabel) + '</span>' +
+              '</div>' +
+              '<p class="team-bio">' + escapeHtml(card.bio || "") + '</p>' +
+              '<div class="team-meta">' + langsHtml + '</div>';
+
+            var imgEl = li.querySelector("img.team-photo");
+            if (imgEl) {
+              imgEl.addEventListener("error", function () {
+                var fallback = document.createElement("div");
+                fallback.className = "team-avatar";
+                fallback.textContent = initials(card.name);
+                if (imgEl.parentNode) {
+                  imgEl.parentNode.replaceChild(fallback, imgEl);
+                }
+              });
+            }
+
+            li.addEventListener("click", function () {
+              setPanelOpen(true);
+              setActiveTab("team");
+              selectTeamCard(card.id);
+            });
+            list.appendChild(li);
+
+            var pli = document.createElement("li");
+            pli.className = "picker-item" + (selected ? " is-selected" : "");
+            pli.innerHTML =
+              '<span class="picker-name">' + escapeHtml(card.name) + '</span>' +
+              '<span class="picker-meta">' + escapeHtml(card.role) + '</span>';
+            pli.addEventListener("click", function () {
+              selectTeamCard(card.id);
+            });
+            picker.appendChild(pli);
+          })(display.team[i]);
+        }
+      }
+
+      // ---------- Services, FAQ and Announcements (shared code) ----------
+
+      // Today's date as YYYY-MM-DD, used to mark expired announcements
+      function todayIso() {
+        var d = new Date();
+        var m = d.getMonth() + 1;
+        var day = d.getDate();
+        return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+      }
+
+      // Turn "name" into "Name" so we can build input ids like svcNameInput
+      function capitalize(word) {
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      }
+
+      function inputId(key, field) {
+        return SIMPLE_SECTIONS[key].prefix + capitalize(field) + "Input";
+      }
+
+      // The HTML shown on the left preview for one item
+      function previewHtml(key, item, pillLabel) {
+        var pill = '<span class="edit-pill">' + escapeHtml(pillLabel) + '</span>';
+        if (key === "services") {
+          var price = item.price ? item.price + " som" : "Ask reception";
+          return '<div class="info-top"><p class="info-title">' + escapeHtml(item.name) + '</p>' + pill + '</div>' +
+            '<span class="price-tag">' + escapeHtml(price) + '</span>' +
+            '<p class="info-text">' + escapeHtml(item.description) + '</p>';
+        }
+        if (key === "faq") {
+          return '<div class="info-top"><p class="info-title">' + escapeHtml(item.question) + '</p>' + pill + '</div>' +
+            '<p class="info-text">' + escapeHtml(item.answer) + '</p>';
+        }
+        var dates = item.until ? item.date + " to " + item.until : "From " + item.date;
+        var expired = item.until && item.until < todayIso();
+        return '<div class="info-top"><p class="info-title">' + escapeHtml(item.title) + '</p>' + pill + '</div>' +
+          '<div class="info-dates"><span class="date-tag">' + escapeHtml(dates) + '</span>' +
+          (expired ? '<span class="expired-tag">Expired, remove it</span>' : '') + '</div>' +
+          '<p class="info-text">' + escapeHtml(item.message) + '</p>';
+      }
+
+      // The short grey text shown next to the name in the side panel list
+      function pickerMeta(key, item) {
+        if (key === "services") { return item.price ? item.price + " som" : "Ask reception"; }
+        if (key === "faq") { return "FAQ"; }
+        return item.date;
+      }
+
+      // Draw one section: the left preview list and the side panel picker
+      function renderSimple(key) {
+        var conf = SIMPLE_SECTIONS[key];
+        var items = getDisplayState()[key] || [];
+        var list = el("preview" + capitalize(key) + "List");
+        var picker = el("panel" + capitalize(key) + "Picker");
+        list.innerHTML = "";
+        picker.innerHTML = "";
+
+        for (var i = 0; i < items.length; i++) {
+          (function (item) {
+            var changed = itemChangedInPreview(key, item);
+            var selected = !simpleIsNew[key] && simpleSelectedId[key] === item.id;
+            var pillLabel = changed ? "Preview" : (selected ? "Editing" : "Edit");
+
+            var li = document.createElement("li");
+            li.className = "info-item" + (key === "services" ? " service-card" : "") +
+              (selected ? " is-selected" : "") + (changed ? " is-preview-changed" : "");
+            li.innerHTML = previewHtml(key, item, pillLabel);
+            li.addEventListener("click", function () {
+              setPanelOpen(true);
+              setActiveTab(key);
+              selectSimple(key, item.id);
+            });
+            list.appendChild(li);
+
+            var pli = document.createElement("li");
+            pli.className = "picker-item" + (selected ? " is-selected" : "");
+            pli.innerHTML =
+              '<span class="picker-name">' + escapeHtml(item[conf.titleField]) + '</span>' +
+              '<span class="picker-meta">' + escapeHtml(pickerMeta(key, item)) + '</span>';
+            pli.addEventListener("click", function () {
+              selectSimple(key, item.id);
+            });
+            picker.appendChild(pli);
+          })(items[i]);
+        }
+      }
+
+      // Fill the editor with one item so staff can change it
+      function selectSimple(key, id) {
+        var conf = SIMPLE_SECTIONS[key];
+        var items = getDisplayState()[key] || [];
+        var item = null;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].id === id) { item = items[i]; break; }
+        }
+        if (!item) { return; }
+        simpleSelectedId[key] = item.id;
+        simpleIsNew[key] = false;
+        simpleConfirmRemove[key] = false;
+        el(conf.prefix + "EditorTitle").textContent = "Edit: " + item[conf.titleField];
+        for (var f = 0; f < conf.fields.length; f++) {
+          el(inputId(key, conf.fields[f])).value = item[conf.fields[f]] || "";
+        }
+        el(conf.prefix + "RemoveBtn").textContent = "Remove";
+        el(conf.prefix + "RemoveBtn").classList.remove("is-hidden");
+        showAlert(conf.prefix + "ValidationError", "");
+        renderSimple(key);
+      }
+
+      // Empty the editor so staff can add a new item
+      function startNewSimple(key) {
+        var conf = SIMPLE_SECTIONS[key];
+        simpleSelectedId[key] = null;
+        simpleIsNew[key] = true;
+        simpleConfirmRemove[key] = false;
+        el(conf.prefix + "EditorTitle").textContent = "Add New " + capitalize(conf.noun);
+        for (var f = 0; f < conf.fields.length; f++) {
+          el(inputId(key, conf.fields[f])).value = "";
+        }
+        if (key === "announcements") { el("annDateInput").value = todayIso(); }
+        el(conf.prefix + "RemoveBtn").classList.add("is-hidden");
+        showAlert(conf.prefix + "ValidationError", "");
+        setPanelOpen(true);
+        setActiveTab(key);
+        renderSimple(key);
+      }
+
+      // Quick checks in the browser (the server checks everything again)
+      function checkSimpleClient(key, payload) {
+        var conf = SIMPLE_SECTIONS[key];
+        var unsafe = /<\s*\/?\s*[a-z!]|javascript\s*:/i;
+        for (var r = 0; r < conf.required.length; r++) {
+          if (!payload[conf.required[r]]) {
+            return capitalize(conf.required[r]) + " is required.";
+          }
+        }
+        for (var f = 0; f < conf.fields.length; f++) {
+          if (unsafe.test(payload[conf.fields[f]])) {
+            return "Blocked unsafe text: HTML tags like <script> and javascript: links are not allowed.";
+          }
+        }
+        if (key === "services" && payload.price && !/^\d+$/.test(payload.price.replace(/\s/g, ""))) {
+          return "Blocked invalid price '" + payload.price + "': use a positive whole number of som, like 1200.";
+        }
+        if (key === "services" && payload.price && parseInt(payload.price.replace(/\s/g, ""), 10) <= 0) {
+          return "Blocked invalid price '" + payload.price + "': the price must be more than 0.";
+        }
+        if (key === "announcements") {
+          var datePattern = /^\d{4}-\d{2}-\d{2}$/;
+          if (!datePattern.test(payload.date)) { return "Start date must look like 2026-12-28."; }
+          if (payload.until && !datePattern.test(payload.until)) { return "End date must look like 2027-01-02."; }
+          if (payload.until && payload.until < payload.date) { return "End date must not be before the start date."; }
+        }
+        return "";
+      }
+
+      // Save Direct Edit changes for one item (0 AI tokens)
+      function saveSimple(key) {
+        var conf = SIMPLE_SECTIONS[key];
+        var payload = {};
+        for (var f = 0; f < conf.fields.length; f++) {
+          payload[conf.fields[f]] = el(inputId(key, conf.fields[f])).value.trim();
+        }
+        var clientError = checkSimpleClient(key, payload);
+        if (clientError) {
+          showAlert(conf.prefix + "ValidationError", clientError);
+          return;
+        }
+
+        var isNew = simpleIsNew[key] || !simpleSelectedId[key];
+        var url = isNew ? conf.api : conf.api + "/" + encodeURIComponent(simpleSelectedId[key]);
+
+        fetch(url, {
+          method: isNew ? "POST" : "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.data.ok) {
+              showAlert(conf.prefix + "ValidationError", res.data.error || "Could not save.");
+              return;
+            }
+            pendingProposal = null;
+            savedState = res.data.state;
+            simpleIsNew[key] = false;
+            simpleSelectedId[key] = res.data.item.id;
+            renderAll();
+            selectSimple(key, simpleSelectedId[key]);
+            flashSuccess("Saved " + conf.noun + " (0 AI tokens).");
+          })
+          .catch(function () {
+            showAlert(conf.prefix + "ValidationError", "Server unreachable. Make sure app.py is running.");
+          });
+      }
+
+      // Remove the selected item; the first click asks "Confirm Remove"
+      function removeSimple(key) {
+        var conf = SIMPLE_SECTIONS[key];
+        if (!simpleSelectedId[key] || simpleIsNew[key]) { return; }
+        if (!simpleConfirmRemove[key]) {
+          simpleConfirmRemove[key] = true;
+          el(conf.prefix + "RemoveBtn").textContent = "Confirm Remove";
+          return;
+        }
+        fetch(conf.api + "/" + encodeURIComponent(simpleSelectedId[key]), { method: "DELETE" })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.data.ok) {
+              showAlert(conf.prefix + "ValidationError", res.data.error || "Could not remove.");
+              return;
+            }
+            pendingProposal = null;
+            savedState = res.data.state;
+            renderAll();
+            startNewSimple(key);
+            flashSuccess("Removed " + conf.noun + " (0 AI tokens).");
+          })
+          .catch(function () {
+            showAlert(conf.prefix + "ValidationError", "Server unreachable.");
+          });
+      }
+
+      function renderAll() {
+        updateModeUI();
+        renderProposalUI();
+        renderHours();
+        renderTeam();
+        renderSimple("services");
+        renderSimple("faq");
+        renderSimple("announcements");
+      }
+
+      function syncClosedToggleUI() {
+        var btn = el("hrsClosedToggleBtn");
+        var timeFields = el("hrsTimeFields");
+        if (hrsClosedDraft) {
+          btn.textContent = "Closed all day";
+          btn.classList.add("btn-danger");
+          timeFields.classList.add("is-hidden");
+        } else {
+          btn.textContent = "Open";
+          btn.classList.remove("btn-danger");
+          timeFields.classList.remove("is-hidden");
+        }
+      }
+
+      function clearTimeInvalidStyles() {
+        el("hrsOpenInput").classList.remove("is-invalid");
+        el("hrsCloseInput").classList.remove("is-invalid");
+        showAlert("hrsValidationError", "");
+      }
+
+      function selectHoursRow(id) {
+        var list = getDisplayState().openingHours;
+        var row = null;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === id) { row = list[i]; break; }
+        }
+        if (!row) { return; }
+        selectedHoursId = row.id;
+        isNewHours = false;
+        hrsConfirmRemove = false;
+        el("hoursEditorTitle").textContent = "Edit: " + row.day;
+        el("hrsDayInput").value = row.day || "";
+        el("hrsOpenInput").value = row.open || "";
+        el("hrsCloseInput").value = row.close || "";
+        el("hrsNoteInput").value = row.note || "";
+        hrsClosedDraft = !!row.closed;
+        el("hrsRemoveBtn").textContent = "Remove";
+        el("hrsRemoveBtn").classList.remove("is-hidden");
+        syncClosedToggleUI();
+        clearTimeInvalidStyles();
+        renderHours();
+      }
+
+      function startNewHoursRow() {
+        selectedHoursId = null;
+        isNewHours = true;
+        hrsConfirmRemove = false;
+        el("hoursEditorTitle").textContent = "Add New Opening Hours Row";
+        el("hrsDayInput").value = "";
+        el("hrsOpenInput").value = "09:00";
+        el("hrsCloseInput").value = "17:00";
+        el("hrsNoteInput").value = "";
+        hrsClosedDraft = false;
+        el("hrsRemoveBtn").classList.add("is-hidden");
+        syncClosedToggleUI();
+        clearTimeInvalidStyles();
+        setPanelOpen(true);
+        setActiveTab("hours");
+        renderHours();
+      }
+
+      function selectTeamCard(id) {
+        var list = getDisplayState().team;
+        var card = null;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === id) { card = list[i]; break; }
+        }
+        if (!card) { return; }
+        selectedTeamId = card.id;
+        isNewTeam = false;
+        tmConfirmRemove = false;
+        el("teamEditorTitle").textContent = "Edit: " + card.name;
+        el("tmNameInput").value = card.name || "";
+        el("tmRoleInput").value = card.role || "";
+        el("tmLangInput").value = card.languages || "";
+        el("tmBioInput").value = card.bio || "";
+        el("tmPhotoInput").value = card.photoUrl || "";
+        el("tmRemoveBtn").textContent = "Remove";
+        el("tmRemoveBtn").classList.remove("is-hidden");
+        showAlert("tmValidationError", "");
+        renderTeam();
+      }
+
+      function startNewTeamCard() {
+        selectedTeamId = null;
+        isNewTeam = true;
+        tmConfirmRemove = false;
+        el("teamEditorTitle").textContent = "Add New Team Card";
+        el("tmNameInput").value = "";
+        el("tmRoleInput").value = "";
+        el("tmLangInput").value = "";
+        el("tmBioInput").value = "";
+        el("tmPhotoInput").value = "";
+        el("tmRemoveBtn").classList.add("is-hidden");
+        showAlert("tmValidationError", "");
+        setPanelOpen(true);
+        setActiveTab("team");
+        renderTeam();
+      }
+
+      function saveHoursRow() {
+        clearTimeInvalidStyles();
+        var day = el("hrsDayInput").value.trim();
+        var note = el("hrsNoteInput").value.trim();
+        var openVal = el("hrsOpenInput").value.trim();
+        var closeVal = el("hrsCloseInput").value.trim();
+
+        if (!day) {
+          showAlert("hrsValidationError", "Day / label is required.");
+          return;
+        }
+
+        if (!hrsClosedDraft) {
+          var oCheck = validateTimeClient(openVal, "Opening time");
+          var cCheck = validateTimeClient(closeVal, "Closing time");
+          if (!oCheck.ok) {
+            el("hrsOpenInput").classList.add("is-invalid");
+            showAlert("hrsValidationError", oCheck.error);
+            return;
+          }
+          if (!cCheck.ok) {
+            el("hrsCloseInput").classList.add("is-invalid");
+            showAlert("hrsValidationError", cCheck.error);
+            return;
+          }
+          if (oCheck.mins >= cCheck.mins) {
+            el("hrsCloseInput").classList.add("is-invalid");
+            showAlert("hrsValidationError", "Closing time (" + cCheck.value + ") must be after opening time (" + oCheck.value + ").");
+            return;
+          }
+          openVal = oCheck.value;
+          closeVal = cCheck.value;
+        } else {
+          openVal = "";
+          closeVal = "";
+          if (!note) { note = "Closed"; }
+        }
+
+        var payload = { day: day, open: openVal, close: closeVal, closed: hrsClosedDraft, note: note };
+        var url = isNewHours || !selectedHoursId ? "/api/hours" : "/api/hours/" + encodeURIComponent(selectedHoursId);
+        var method = isNewHours || !selectedHoursId ? "POST" : "PUT";
+
+        fetch(url, {
+          method: method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.data.ok) {
+              showAlert("hrsValidationError", res.data.error || "Could not save opening hours row.");
+              return;
+            }
+            pendingProposal = null;
+            savedState = res.data.state;
+            isNewHours = false;
+            selectedHoursId = res.data.item.id;
+            renderAll();
+            selectHoursRow(selectedHoursId);
+            flashSuccess("Saved opening hours (0 AI tokens).");
+          })
+          .catch(function () {
+            showAlert("hrsValidationError", "Server unreachable. Make sure app.py is running.");
+          });
+      }
+
+      function removeHoursRow() {
+        if (!selectedHoursId || isNewHours) { return; }
+        if (!hrsConfirmRemove) {
+          hrsConfirmRemove = true;
+          el("hrsRemoveBtn").textContent = "Confirm Remove";
+          return;
+        }
+        fetch("/api/hours/" + encodeURIComponent(selectedHoursId), { method: "DELETE" })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.data.ok) {
+              showAlert("hrsValidationError", res.data.error || "Could not remove row.");
+              return;
+            }
+            pendingProposal = null;
+            savedState = res.data.state;
+            selectedHoursId = null;
+            isNewHours = false;
+            hrsConfirmRemove = false;
+            el("hrsRemoveBtn").textContent = "Remove";
+            el("hrsRemoveBtn").classList.add("is-hidden");
+            el("hoursEditorTitle").textContent = "Select a row to edit";
+            el("hrsDayInput").value = "";
+            el("hrsOpenInput").value = "";
+            el("hrsCloseInput").value = "";
+            el("hrsNoteInput").value = "";
+            renderAll();
+            flashSuccess("Removed opening hours row (0 AI tokens).");
+          })
+          .catch(function () {
+            showAlert("hrsValidationError", "Server unreachable.");
+          });
+      }
+
+      function saveTeamCard() {
+        showAlert("tmValidationError", "");
+        var name = el("tmNameInput").value.trim();
+        var role = el("tmRoleInput").value.trim();
+        var languages = el("tmLangInput").value.trim();
+        var bio = el("tmBioInput").value.trim();
+        var photoUrl = el("tmPhotoInput").value.trim();
+
+        if (!name) {
+          showAlert("tmValidationError", "Full name is required.");
+          return;
+        }
+        if (!role) {
+          showAlert("tmValidationError", "Role / specialty is required.");
+          return;
+        }
+        if (photoUrl && !isSafePhotoUrl(photoUrl)) {
+          showAlert("tmValidationError", "Photo URL must start with https://, http://, or /.");
+          return;
+        }
+
+        var payload = { name: name, role: role, languages: languages, bio: bio, photoUrl: photoUrl };
+        var url = isNewTeam || !selectedTeamId ? "/api/team" : "/api/team/" + encodeURIComponent(selectedTeamId);
+        var method = isNewTeam || !selectedTeamId ? "POST" : "PUT";
+
+        fetch(url, {
+          method: method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.data.ok) {
+              showAlert("tmValidationError", res.data.error || "Could not save team card.");
+              return;
+            }
+            pendingProposal = null;
+            savedState = res.data.state;
+            isNewTeam = false;
+            selectedTeamId = res.data.item.id;
+            renderAll();
+            selectTeamCard(selectedTeamId);
+            flashSuccess("Saved team card (0 AI tokens).");
+          })
+          .catch(function () {
+            showAlert("tmValidationError", "Server unreachable. Make sure app.py is running.");
+          });
+      }
+
+      function removeTeamCard() {
+        if (!selectedTeamId || isNewTeam) { return; }
+        if (!tmConfirmRemove) {
+          tmConfirmRemove = true;
+          el("tmRemoveBtn").textContent = "Confirm Remove";
+          return;
+        }
+        fetch("/api/team/" + encodeURIComponent(selectedTeamId), { method: "DELETE" })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.data.ok) {
+              showAlert("tmValidationError", res.data.error || "Could not remove card.");
+              return;
+            }
+            pendingProposal = null;
+            savedState = res.data.state;
+            selectedTeamId = null;
+            isNewTeam = false;
+            tmConfirmRemove = false;
+            el("tmRemoveBtn").textContent = "Remove";
+            el("tmRemoveBtn").classList.add("is-hidden");
+            el("teamEditorTitle").textContent = "Select a team card to edit";
+            el("tmNameInput").value = "";
+            el("tmRoleInput").value = "";
+            el("tmLangInput").value = "";
+            el("tmBioInput").value = "";
+            el("tmPhotoInput").value = "";
+            renderAll();
+            flashSuccess("Removed team card (0 AI tokens).");
+          })
+          .catch(function () {
+            showAlert("tmValidationError", "Server unreachable.");
+          });
+      }
+
+      function proposeWithAI() {
+        var prompt = el("aiPromptInput").value.trim();
+        showAlert("aiErrorBox", "");
+        if (!prompt) {
+          showAlert("aiErrorBox", "Type a plain-English request first.");
+          return;
+        }
+
+        el("aiProposeBtn").textContent = "Thinking...";
+        fetch("/api/ai/propose", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: prompt })
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            el("aiProposeBtn").textContent = "Propose Edit";
+            if (!res.ok || !res.data.ok) {
+              showAlert("aiErrorBox", res.data.error || "Proposal blocked.");
+              return;
+            }
+            pendingProposal = res.data;
+            renderAll();
+          })
+          .catch(function () {
+            el("aiProposeBtn").textContent = "Propose Edit";
+            showAlert("aiErrorBox", "Server unreachable. Make sure app.py is running.");
+          });
+      }
+
+      function approveProposal() {
+        if (!pendingProposal) { return; }
+        fetch("/api/ai/approve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ proposedState: pendingProposal.proposedState })
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.data.ok) {
+              showAlert("aiErrorBox", res.data.error || "Save blocked by server validation.");
+              return;
+            }
+            savedState = res.data.state;
+            pendingProposal = null;
+            el("aiPromptInput").value = "";
+            showAlert("aiErrorBox", "");
+            renderAll();
+            flashSuccess("Approved and saved proposed edits.");
+          })
+          .catch(function () {
+            showAlert("aiErrorBox", "Server unreachable.");
+          });
+      }
+
+      function discardProposal() {
+        pendingProposal = null;
+        showAlert("aiErrorBox", "");
+        renderAll();
+        flashSuccess("Proposal discarded. Saved content unchanged.");
+      }
+
+      function loadInitialState() {
+        fetch("/api/state")
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (!data.ok) {
+              showAlert("panelErrorBox", "Failed to load CMS state.");
+              return;
+            }
+            appMode = data.mode || "offline";
+            modelName = data.model || "gemini-2.5-flash";
+            aiReady = !!data.aiReady;
+            savedState = data.state || { openingHours: [], team: [], services: [], faq: [], announcements: [] };
+            el("storageNote").textContent = data.storage === "supabase"
+              ? "Saved to the Supabase cloud database."
+              : "Saved to local cms_data.json.";
+            renderAll();
+            if (savedState.openingHours.length) {
+              selectHoursRow(savedState.openingHours[0].id);
+            }
+            if (savedState.team.length) {
+              selectTeamCard(savedState.team[0].id);
+            }
+            for (var key in SIMPLE_SECTIONS) {
+              if (savedState[key] && savedState[key].length) {
+                selectSimple(key, savedState[key][0].id);
+              }
+            }
+          })
+          .catch(function () {
+            showAlert("panelErrorBox", "Could not connect to app.py backend. Start it with: python3 app.py --offline");
+          });
+      }
+
+      // Wire events
+      el("togglePanelBtn").addEventListener("click", function () { setPanelOpen(!panelOpen); });
+      el("closePanelBtn").addEventListener("click", function () { setPanelOpen(false); });
+      el("tabHoursBtn").addEventListener("click", function () { setActiveTab("hours"); });
+      el("tabTeamBtn").addEventListener("click", function () { setActiveTab("team"); });
+      el("tabServicesBtn").addEventListener("click", function () { setActiveTab("services"); });
+      el("tabFaqBtn").addEventListener("click", function () { setActiveTab("faq"); });
+      el("tabAnnouncementsBtn").addEventListener("click", function () { setActiveTab("announcements"); });
+
+      el("previewAddHoursBtn").addEventListener("click", startNewHoursRow);
+      el("panelAddHoursBtn").addEventListener("click", startNewHoursRow);
+      el("previewAddTeamBtn").addEventListener("click", startNewTeamCard);
+      el("panelAddTeamBtn").addEventListener("click", startNewTeamCard);
+
+      el("hrsClosedToggleBtn").addEventListener("click", function () {
+        hrsClosedDraft = !hrsClosedDraft;
+        syncClosedToggleUI();
+        clearTimeInvalidStyles();
+      });
+
+      el("hrsSaveBtn").addEventListener("click", saveHoursRow);
+      el("hrsCancelBtn").addEventListener("click", startNewHoursRow);
+      el("hrsRemoveBtn").addEventListener("click", removeHoursRow);
+
+      el("tmSaveBtn").addEventListener("click", saveTeamCard);
+      el("tmCancelBtn").addEventListener("click", startNewTeamCard);
+      el("tmRemoveBtn").addEventListener("click", removeTeamCard);
+
+      // Buttons for Services, FAQ and Announcements (same pattern for all three)
+      for (var sectionKey in SIMPLE_SECTIONS) {
+        (function (key) {
+          var conf = SIMPLE_SECTIONS[key];
+          el("previewAdd" + capitalize(key) + "Btn").addEventListener("click", function () { startNewSimple(key); });
+          el("panelAdd" + capitalize(key) + "Btn").addEventListener("click", function () { startNewSimple(key); });
+          el(conf.prefix + "SaveBtn").addEventListener("click", function () { saveSimple(key); });
+          el(conf.prefix + "CancelBtn").addEventListener("click", function () { startNewSimple(key); });
+          el(conf.prefix + "RemoveBtn").addEventListener("click", function () { removeSimple(key); });
+        })(sectionKey);
+      }
+
+      el("aiProposeBtn").addEventListener("click", proposeWithAI);
+      el("aiApproveBtn").addEventListener("click", approveProposal);
+      el("aiDiscardBtn").addEventListener("click", discardProposal);
+      el("bannerApproveBtn").addEventListener("click", approveProposal);
+      el("bannerDiscardBtn").addEventListener("click", discardProposal);
+
+      var chipBtns = document.querySelectorAll(".chip-btn");
+      for (var i = 0; i < chipBtns.length; i++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            el("aiPromptInput").value = btn.getAttribute("data-prompt") || "";
+            showAlert("aiErrorBox", "");
+          });
+        })(chipBtns[i]);
+      }
+
+      // Live typing check feedback for opening/closing times
+      el("hrsOpenInput").addEventListener("input", function () {
+        el("hrsOpenInput").classList.remove("is-invalid");
+        showAlert("hrsValidationError", "");
+      });
+      el("hrsCloseInput").addEventListener("input", function () {
+        el("hrsCloseInput").classList.remove("is-invalid");
+        showAlert("hrsValidationError", "");
+      });
+
+      loadInitialState();
+    })();
+  </script>
+</body>
+</html>
