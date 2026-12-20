@@ -336,6 +336,7 @@ html, body {
 }
 .direct-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .direct-title { font-size: 15px; font-weight: 700; color: #1D1D1F; }
+.direct-head .btn { flex-shrink: 0; }
 
 /* Five section tabs in one even row: same width, same height */
 .tab-row { display: flex; flex-direction: row; gap: 6px; }
