@@ -70,6 +70,7 @@ UNSAFE_TEXT_PATTERN = re.compile(r"<\s*/?\s*[a-zA-Z!]|javascript\s*:", re.IGNORE
 
 TIME_PATTERN = re.compile(r"^(\d{1,2}):(\d{2})$")
 ANY_TIME_IN_TEXT = re.compile(r"\b(\d{1,2}):(\d{2})\b")
+NEGATIVE_PRICE_IN_TEXT = re.compile(r"\b(?:price|cost|som)\b[^0-9\n]{0,20}(?:-|\u2212)\s*\d", re.IGNORECASE)
 
 WEEKDAYS = [
     "Monday",
@@ -1129,11 +1130,15 @@ Strict rules:
 - Preserve existing item "id" fields when editing or keeping rows/cards.
 - Keep every field of an item you edit (like "photoUrl") unless the staff member asks to change it.
 - For newly added items, generate short unique ids starting with "hrs-", "tm-", "svc-", "faq-" or "ann-".
-- Respond with ONLY a valid JSON object (no markdown fences, no commentary) matching:
+- Respond with ONLY a valid JSON object (no markdown fences, no commentary).
+- Put in "changedSections" ONLY the section(s) you change, each as its FULL updated list
+  (every item of that section, edited or not). Leave every other section out: the server keeps it.
+- Double-check the JSON: a comma between every two items and every two fields, all quotes closed.
+The reply must match:
 {
   "ok": true,
   "summary": "One sentence describing the proposed edit",
-  "proposedState": { "openingHours": [...], "team": [...], "services": [...], "faq": [...], "announcements": [...] }
+  "changedSections": { "openingHours": [...] }
 }
 OR on invalid/unsupported request:
 {
@@ -1142,7 +1147,17 @@ OR on invalid/unsupported request:
 }"""
 
 
-def _extract_json_object(raw: str) -> dict[str, Any]:
+_MISSING_COMMA_FIXES = [
+    # a value or closing bracket followed (after spaces/newlines) by the next "key" or item,
+    # with the comma between them left out by the model
+    (re.compile(r'("|\d|true|false|null|\}|\])(\s*\n\s*)("|\{|\[)'), r"\1,\2\3"),
+    (re.compile(r"\}(\s*)\{"), r"},\1{"),
+    (re.compile(r"\](\s*)\["), r"],\1["),
+]
+_TRAILING_COMMA = re.compile(r",(\s*[}\]])")
+
+
+def _json_candidate(raw: str) -> str:
     text = raw.strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text)
@@ -1151,12 +1166,39 @@ def _extract_json_object(raw: str) -> dict[str, Any]:
     end = text.rfind("}")
     if start == -1 or end == -1 or end <= start:
         raise ValueError("AI response did not contain a JSON object.")
+    return text[start : end + 1]
+
+
+def _repair_json_text(text: str) -> str:
+    """Fix the two slips the model makes most: a missing comma at a line break, and a trailing comma."""
+    fixed = text
+    for pattern, repl in _MISSING_COMMA_FIXES:
+        fixed = pattern.sub(repl, fixed)
+    # a comma we just added after "[" or "{" or before "]" or "}" is never right
+    fixed = re.sub(r"([\[{]\s*),", r"\1", fixed)
+    return _TRAILING_COMMA.sub(r"\1", fixed)
+
+
+def _extract_json_object(raw: str) -> dict[str, Any]:
+    text = _json_candidate(raw)
     # strict=False: the model sometimes puts raw line breaks or tabs inside a
     # JSON string, which plain json.loads rejects as "Invalid control character".
-    return json.loads(text[start : end + 1], strict=False)
+    try:
+        parsed = json.loads(text, strict=False)
+    except json.JSONDecodeError as first_error:
+        try:
+            parsed = json.loads(_repair_json_text(text), strict=False)
+        except json.JSONDecodeError:
+            raise first_error
+    if not isinstance(parsed, dict):
+        raise ValueError("AI response was not a JSON object.")
+    return parsed
 
 
-async def _run_antigravity_proposal(prompt: str, current_state: dict[str, Any]) -> dict[str, Any]:
+AI_MAX_ATTEMPTS = 3  # the first answer plus up to two retries when the answer is not readable JSON
+
+
+async def _ask_antigravity(user_message: str) -> str:
     from google.antigravity import Agent, CapabilitiesConfig, LocalAgentConfig
 
     config = LocalAgentConfig(
@@ -1164,15 +1206,63 @@ async def _run_antigravity_proposal(prompt: str, current_state: dict[str, Any]) 
         system_instructions=AI_SYSTEM_PROMPT,
         capabilities=CapabilitiesConfig(enabled_tools=[]),
     )
-    user_message = (
-        f"CURRENT_STATE:\n{json.dumps(current_state, indent=2, ensure_ascii=False)}\n\n"
-        f"STAFF_REQUEST:\n{prompt}"
-    )
     async with Agent(config) as agent:
         response = await agent.chat(user_message)
-        raw_text = await response.text()
+        return await response.text()
 
-    parsed = _extract_json_object(raw_text)
+
+def _proposal_sections(parsed: dict[str, Any]) -> Any:
+    """Read the changed sections from the AI answer (older answers send a whole proposedState)."""
+    changed = parsed.get("changedSections")
+    if changed is None:
+        changed = parsed.get("proposedState")
+    if not isinstance(changed, dict):
+        raise ValueError("AI response had no changedSections object.")
+    return {key: value for key, value in changed.items() if key in SECTION_KEYS}
+
+
+async def _run_antigravity_proposal(prompt: str, current_state: dict[str, Any]) -> dict[str, Any]:
+    base_message = (
+        f"CURRENT_STATE:\n{json.dumps(current_state, ensure_ascii=False, separators=(',', ':'))}\n\n"
+        f"STAFF_REQUEST:\n{prompt}"
+    )
+    message = base_message
+    last_error: Exception | None = None
+    parsed: dict[str, Any] | None = None
+    changed: Any = None
+    for attempt in range(AI_MAX_ATTEMPTS):
+        raw_text = await _ask_antigravity(message)
+        try:
+            parsed = _extract_json_object(raw_text)
+            if parsed.get("ok"):
+                changed = _proposal_sections(parsed)
+            break
+        except (ValueError, json.JSONDecodeError) as exc:
+            last_error = exc
+            parsed = None
+            print(f"[MercyMed CMS] AI answer {attempt + 1} was not usable JSON: {exc}", file=sys.stderr)
+            message = (
+                base_message
+                + "\n\nYOUR PREVIOUS ANSWER COULD NOT BE READ AS JSON "
+                + f"({exc}). Answer again with ONLY one valid JSON object in the required format, "
+                + "and only the changed section(s) in changedSections."
+            )
+
+    if parsed is None:
+        # The model never gave readable JSON. The local plain-English parser handles the
+        # common requests, so use it when it understands the request; its checks are the same.
+        fallback = propose_offline(prompt, current_state)
+        if fallback.get("ok"):
+            fallback["mode"] = "ai"
+            fallback.pop("tokensUsed", None)
+            fallback["model"] = MODEL_NAME
+            fallback["summary"] = (
+                str(fallback.get("summary") or "Proposed changes ready for preview.")
+                + " (The AI answer could not be read, so the built-in parser prepared this preview.)"
+            )
+            return fallback
+        raise last_error or ValueError("AI response could not be read.")
+
     if not parsed.get("ok"):
         return {
             "ok": False,
@@ -1181,7 +1271,7 @@ async def _run_antigravity_proposal(prompt: str, current_state: dict[str, Any]) 
             "error": str(parsed.get("error") or "The AI could not safely apply that edit."),
         }
 
-    proposed_raw = fill_missing_sections(parsed.get("proposedState"), current_state)
+    proposed_raw = fill_missing_sections(changed, current_state)
     clean, errs = validate_state(proposed_raw)
     if errs:
         return {
@@ -1225,6 +1315,16 @@ def propose_with_ai(prompt: str, current_state: dict[str, Any]) -> dict[str, Any
                     "Use valid 24-hour times from 00:00 to 23:59."
                 ),
             }
+
+    # Pre-block negative prices before spending tokens (the model might drop the minus sign)
+    if NEGATIVE_PRICE_IN_TEXT.search(prompt):
+        return {
+            "ok": False,
+            "mode": "ai",
+            "model": MODEL_NAME,
+            "tokensUsed": 0,
+            "error": "Blocked negative price (0 tokens spent). Prices must be a positive whole number of som, like 1200.",
+        }
 
     try:
         import google.antigravity  # noqa: F401
