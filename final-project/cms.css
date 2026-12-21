@@ -144,6 +144,10 @@ html, body {
 .legend-link { border: 1px solid #E2300A; color: #E2300A; }
 .legend-link:hover { background-color: #FFECE6; }
 
+/* Page buttons above the site (they use the tab-btn look) */
+.page-row { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.page-row .page-btn { flex: 1 1 auto; padding: 0 14px; }
+
 /* Row of quick "+ Add" buttons above the site */
 .add-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -410,7 +414,7 @@ html, body {
 .panel-footer-note { font-size: 12px; color: #626366; padding: 0 4px; }
 
 /* Panel closed: the site looks exactly as visitors see it (no borders, pills or edit tools) */
-.clean-view .intro-bar, .clean-view .add-row, .clean-view .edit-pill { display: none; }
+.clean-view .intro-bar, .clean-view .page-row, .clean-view .add-row, .clean-view .edit-pill { display: none; }
 .clean-view .cms-editable,
 .clean-view .cms-editable:hover,
 .clean-view .cms-editable.is-selected,

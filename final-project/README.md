@@ -1,11 +1,11 @@
 # MercyMed Staff CMS (COM360 Final Project)
 
-A toggleable Staff CMS side panel for our team's MercyMed website (Team 6, https://mercymed-website.vercel.app). The left side of `cms.html` shows the team's real English home page, and staff edit **five sections** of it:
+A toggleable Staff CMS side panel for our team's MercyMed website (Team 6, https://mercymed-website.vercel.app). The left side of `cms.html` shows the team's real English pages with their own top menu. Staff move between pages with that menu or the page buttons (Home, Doctors, Services, Contact, International, About) and edit **five sections** where they appear:
 
-1. **Opening Hours** (the hours in the site's contact block): edit, add or remove rows. Fake times like `27:00` are blocked.
-2. **Team Cards** (the "Our team" doctor cards): edit, add or remove doctors and staff.
-3. **Services** (the home page service cards): name, price in som (optional, must be a positive whole number), description and photo.
-4. **FAQ** (the "Good to know" questions): question and answer.
+1. **Opening Hours** (the hours in the contact block on the Home, Contact and International pages): edit, add or remove rows. Fake times like `27:00` are blocked.
+2. **Team Cards** (the whole team on the Doctors page and Home page, and the same people on the About and International pages): edit, add or remove doctors and staff.
+3. **Services** (the service cards on the Home page and the Services page): name, price in som (optional, must be a positive whole number), description and photo.
+4. **FAQ** (the "Good to know" questions on the Home and International pages): question and answer.
 5. **Announcements** (a new block under the first section): title, message, start date and optional end date (`YYYY-MM-DD`). Only current ones show on the public site.
 
 Two ways to edit:
@@ -30,8 +30,8 @@ The Python server checks every change again. It blocks fake times, fake dates (`
 
 How the CMS connects to the team site:
 
-- `app.py` sends the team site's files as they are. Only when a visitor opens an **English** page (`/en/...`), it fills the saved CMS content into a copy of that page before sending it (hours on every English page; team, services, FAQ and announcements on the English home page). The files on disk never change. The Russian and Kyrgyz pages stay as the team made them.
-- The left side of `cms.html` asks `app.py` (`POST /api/site-preview`) for the English home page with the current content, or with the AI proposal while it waits for approval, and shows it with the site's own CSS. Editable items get cool-blue dashed borders; clicking one opens it in the side panel.
+- `app.py` sends the team site's files as they are. Only when a visitor opens an **English** page (`/en/...`), it fills the saved CMS content into a copy of that page before sending it (each section on the pages listed above). The files on disk never change. The Russian and Kyrgyz pages stay as the team made them.
+- The left side of `cms.html` asks `app.py` (`POST /api/site-preview`) for the open English page (its top menu and main part) with the current content, or with the AI proposal while it waits for approval, and shows it with the site's own CSS. Editable items get cool-blue dashed borders; clicking one opens it in the side panel. A link to another English page opens that page in the preview, and picking a section's tab opens the page where that section lives.
 - Links on the site do nothing inside the preview, so staff stay in the CMS. **Open live site** opens the public page.
 
 ## Run on your computer

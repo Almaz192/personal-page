@@ -1381,13 +1381,23 @@ def render_team_card(card: dict[str, Any], preview: bool) -> str:
     )
 
 
-def render_service_card(item: dict[str, Any], preview: bool) -> str:
+def service_page_link(item: dict[str, Any]) -> str:
+    """The service's own page on the team site (like /en/services/pediatrics/), or the list of all services."""
+    slug = item["id"].replace("svc-", "", 1)
+    if (BASE_DIR / "en" / "services" / slug / "index.html").is_file():
+        return f"/en/services/{slug}/"
+    return "/en/services/"
+
+
+def render_service_card(item: dict[str, Any], preview: bool, wide: bool = False) -> str:
     """One service card, written with the team site's classes (mm-service)."""
     extra_class, attrs = editable_attrs(preview, "services", item["id"])
+    if wide:
+        extra_class = " mm-service--wide" + extra_class
     photo = item["photoUrl"] or NO_PHOTO_SERVICE
     price = f"{int(item['price']):,} som".replace(",", " ") if item["price"] else "Price at reception"
     return (
-        f'<a class="mm-service mm-service--photo{extra_class}" href="/en/services/"{attrs}>'
+        f'<a class="mm-service mm-service--photo{extra_class}" href="{service_page_link(item)}"{attrs}>'
         f'<img src="{esc(photo)}" alt="" width="960" height="720" loading="lazy">'
         '<div class="mm-service__info"><div class="mm-service__body">'
         f'{edit_pill(preview)}<h3 class="mm-service__title">{esc(item["name"])}</h3>'
@@ -1440,41 +1450,92 @@ def render_announcements(state: dict[str, Any], preview: bool) -> str:
     return '<section class="mm-section"> <div class="mm-container">' + "".join(blocks) + "</div> </section>"
 
 
-def apply_cms_to_page(page: str, state: dict[str, Any], is_home: bool, preview: bool = False) -> str:
+# Which team members each page of the team site shows (read once from the untouched pages).
+# The doctors page shows everyone; the About and International pages show a few people.
+def _team_ids_on_page(page_file: Path) -> list[str]:
+    if not page_file.is_file():
+        return []
+    page = page_file.read_text(encoding="utf-8")
+    team_at = page.find('<div class="mm-team">')
+    if team_at == -1:
+        return []
+    block = page[team_at:find_div_end(page, team_at)]
+    names = re.findall(r'class="mm-profile__name">([^<]+)<', block)
+    seed_ids = {card["name"]: card["id"] for card in default_state()["team"]}
+    return [seed_ids[html.unescape(name)] for name in names if html.unescape(name) in seed_ids]
+
+
+PAGE_TEAM_IDS = {
+    "about": _team_ids_on_page(BASE_DIR / "en" / "about" / "index.html"),
+    "international": _team_ids_on_page(BASE_DIR / "en" / "international" / "index.html"),
+}
+
+def page_name(url_path: str) -> str:
+    """'' for the home page, 'doctors' for /en/doctors/, 'services/ultrasound' for a service page."""
+    name = url_path.strip("/")
+    if name.startswith("en"):
+        name = name[2:].strip("/")
+    if name.endswith("index.html"):
+        name = name[: -len("index.html")].strip("/")
+    return name
+
+
+def apply_cms_to_page(page: str, state: dict[str, Any], url_path: str, preview: bool = False) -> str:
     """Put the CMS content into one English page of the team site (a copy, never the file)."""
-    # 1. Opening hours: the team site shows them in its contact block
+    name = page_name(url_path)
+    # 1. Opening hours: every page with the contact block (home, contact, international)
     page = page.replace(SITE_HOURS_TEXT, render_hours(state, preview))
-    if not is_home:
-        return page
-    # 2. Services: the cards in the home page's "Services" grid
-    services = "".join(render_service_card(item, preview) for item in state["services"])
-    page = replace_div_inside(page, 'class="mm-section mm-services-home"', '<div class="mm-grid">', services)
-    # 3. Team: the doctor cards in the home page's "Our team" block
-    team = "".join(render_team_card(card, preview) for card in state["team"])
-    page = replace_div_inside(page, "<main", '<div class="mm-team">', team)
-    # 4. FAQ: the questions in "Good to know"
-    faq = "".join(render_faq_item(item, preview) for item in state["faq"])
-    page = replace_div_inside(page, "<main", '<div class="mm-faq">', faq)
-    # 5. Announcements: a new section right after the hero (the big first block)
-    hero_at = page.find('<section class="mm-hero">')
-    hero_end = page.find("</section>", hero_at)
-    if hero_at != -1 and hero_end != -1:
-        cut = hero_end + len("</section>")
-        page = page[:cut] + render_announcements(state, preview) + page[cut:]
+    team = state["team"]
+    if name == "":
+        # 2. Home: services grid, "Our team", "Good to know" questions and announcements
+        services = "".join(render_service_card(item, preview) for item in state["services"])
+        page = replace_div_inside(page, 'class="mm-section mm-services-home"', '<div class="mm-grid">', services)
+        page = replace_div_inside(page, "<main", '<div class="mm-team">', "".join(render_team_card(c, preview) for c in team))
+        page = replace_div_inside(page, "<main", '<div class="mm-faq">', "".join(render_faq_item(i, preview) for i in state["faq"]))
+        hero_at = page.find('<section class="mm-hero">')
+        hero_end = page.find("</section>", hero_at)
+        if hero_at != -1 and hero_end != -1:
+            cut = hero_end + len("</section>")
+            page = page[:cut] + render_announcements(state, preview) + page[cut:]
+    elif name == "doctors":
+        # 3. Doctors page: the whole team
+        page = replace_div_inside(page, "<main", '<div class="mm-team">', "".join(render_team_card(c, preview) for c in team))
+    elif name == "services":
+        # 4. Services page: the "Most asked for" cards (every 1st, 4th and 5th card is wide, like the team's layout)
+        cards = "".join(
+            render_service_card(item, preview, wide=(number % 6 in (0, 3, 4)))
+            for number, item in enumerate(state["services"])
+        )
+        page = replace_div_inside(page, "<main", '<div class="mm-bentogrid">', cards)
+    elif name in PAGE_TEAM_IDS:
+        # 5. About and International pages: the same people as before, with their CMS cards
+        cards = "".join(render_team_card(c, preview) for c in team if c["id"] in PAGE_TEAM_IDS[name])
+        if cards:
+            page = replace_div_inside(page, "<main", '<div class="mm-team">', cards)
+        if name == "international":
+            page = replace_div_inside(page, "<main", '<div class="mm-faq">', "".join(render_faq_item(i, preview) for i in state["faq"]))
     return page
 
 
-def site_preview(state: dict[str, Any]) -> dict[str, Any]:
-    """The English home page for the CMS preview: its <main> part and its stylesheets."""
-    page = apply_cms_to_page(SITE_HOME_PAGE.read_text(encoding="utf-8"), state, is_home=True, preview=True)
+def site_preview(state: dict[str, Any], url_path: str = "/en/") -> dict[str, Any]:
+    """One English page for the CMS preview: its top menu, its <main> part and its stylesheets."""
+    file_path = site_file_for(url_path) if url_path.startswith("/en/") else None
+    if file_path is None or file_path.suffix != ".html":
+        url_path, file_path = "/en/", SITE_HOME_PAGE
+    page = apply_cms_to_page(file_path.read_text(encoding="utf-8"), state, url_path, preview=True)
+    header_start = page.find('<header class="mm-nav"')
+    header_end = page.find("</header>", header_start)
+    header_html = page[header_start:header_end + len("</header>")] if header_start != -1 and header_end != -1 else ""
     main_start = page.find("<main")
     main_end = page.find("</main>")
     main_html = page[main_start:main_end + len("</main>")] if main_start != -1 and main_end != -1 else ""
     # The preview is a picture of the page, so the site's own scripts are left out
-    main_html = re.sub(r"<script\b.*?</script>", "", main_html, flags=re.DOTALL | re.IGNORECASE)
+    body = re.sub(r"<script\b.*?</script>", "", header_html + main_html, flags=re.DOTALL | re.IGNORECASE)
     head = page[:page.find("</head>")]
     styles = re.findall(r'<link rel="stylesheet" href="(/assets/[^"]+\.css)"', head)
-    return {"html": main_html, "styles": styles}
+    title_match = re.search(r"<title>([^<]*)</title>", head)
+    title = html.unescape(title_match.group(1)).strip() if title_match else "MercyMed"
+    return {"html": body, "styles": styles, "path": url_path, "title": title}
 
 
 def site_file_for(url_path: str) -> Path | None:
@@ -1588,8 +1649,7 @@ def make_handler(cms: CMSApp):
                 return
             data = file_path.read_bytes()
             if file_path.suffix == ".html" and path.startswith("/en/"):
-                is_home = path in ("/en/", "/en/index.html")
-                page = apply_cms_to_page(data.decode("utf-8"), cms.state, is_home)
+                page = apply_cms_to_page(data.decode("utf-8"), cms.state, path)
                 data = page.encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", SITE_FILE_TYPES[file_path.suffix.lower()])
@@ -1606,13 +1666,14 @@ def make_handler(cms: CMSApp):
                 return
 
             if path == "/api/site-preview":
-                # The CMS preview: the team's English home page with these (maybe unsaved) contents
+                # The CMS preview: one English page of the team site with these (maybe unsaved) contents
                 candidate = body.get("state", cms.state)
                 clean, errors = validate_state(fill_missing_sections(candidate, cms.state))
                 if errors:
                     self._send_json(400, {"ok": False, "errors": errors, "error": " ".join(errors)})
                     return
-                self._send_json(200, {"ok": True, **site_preview(clean)})
+                page_path = str(body.get("path") or "/en/")
+                self._send_json(200, {"ok": True, **site_preview(clean, page_path)})
                 return
 
             if path in ("/api/save", "/api/ai/approve"):

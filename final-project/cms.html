@@ -9,7 +9,7 @@
 <body>
   <div class="app-shell">
     <!-- Left Preview Canvas -->
-    <div class="preview-pane">
+    <div class="preview-pane" id="previewPane">
       <div class="topbar">
         <div class="brand-group">
           <img class="brand-logo" src="/images/logo/mercymed-emblem.svg" alt="MercyMed logo">
@@ -38,14 +38,24 @@
 
         <div class="intro-bar">
           <div>
-            <h1 class="intro-title">Your MercyMed Website (English home page)</h1>
-            <p class="intro-subtitle">This is the team's real site. Click any dashed cool-blue item to edit it with 0 AI tokens, or use the AI box in the side panel.</p>
+            <h1 class="intro-title" id="previewTitle">Your MercyMed Website: Home</h1>
+            <p class="intro-subtitle">This is the team's real site. Use the menu or the page buttons to move between pages, and click any dashed cool-blue item to edit it.</p>
           </div>
           <div class="legend-row">
             <span class="legend-pill legend-dashed">Dashed = Editable</span>
             <span class="legend-pill legend-solid">Solid = Selected</span>
-            <a class="legend-pill legend-link" href="/en/" target="_blank">Open live site</a>
+            <a class="legend-pill legend-link" id="liveSiteLink" href="/en/" target="_blank">Open this page live</a>
           </div>
+        </div>
+
+        <!-- Page buttons: the English pages that show CMS content (the site's own menu works too) -->
+        <div class="page-row" id="pageRow">
+          <button type="button" class="tab-btn page-btn is-active" data-page="/en/">Home</button>
+          <button type="button" class="tab-btn page-btn" data-page="/en/doctors/">Doctors</button>
+          <button type="button" class="tab-btn page-btn" data-page="/en/services/">Services</button>
+          <button type="button" class="tab-btn page-btn" data-page="/en/contact/">Contact</button>
+          <button type="button" class="tab-btn page-btn" data-page="/en/international/">International</button>
+          <button type="button" class="tab-btn page-btn" data-page="/en/about/">About</button>
         </div>
 
         <!-- Quick "add" buttons for the 5 sections -->
@@ -57,7 +67,7 @@
           <button type="button" class="btn btn-line btn-sm" id="previewAddAnnouncementsBtn">+ Announcement</button>
         </div>
 
-        <!-- The team's MercyMed home page, filled with the CMS content by app.py -->
+        <!-- One page of the team's MercyMed site (menu + page), filled with the CMS content by app.py -->
         <div class="site-preview" id="sitePreview">
           <p class="site-loading">Loading the MercyMed website...</p>
         </div>
@@ -655,8 +665,19 @@
 
       var siteStylesAdded = false;
       var previewRequestNumber = 0;
+      var currentPage = "/en/";
+      var previewLoaded = false;
 
-      // Ask app.py for the team's English home page filled with these contents.
+      // The page where each section lives, opened when staff pick that section's tab
+      var SECTION_PAGE = {
+        hours: "/en/contact/",
+        team: "/en/doctors/",
+        services: "/en/services/",
+        faq: "/en/",
+        announcements: "/en/"
+      };
+
+      // Ask app.py for one English page of the team site filled with these contents.
       // While an AI proposal waits, the page shows the proposal (nothing is saved yet).
       function renderSitePreview() {
         previewRequestNumber += 1;
@@ -664,7 +685,7 @@
         fetch("/api/site-preview", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ state: getDisplayState() })
+          body: JSON.stringify({ state: getDisplayState(), path: currentPage })
         })
           .then(function (r) { return r.json(); })
           .then(function (data) {
@@ -675,12 +696,51 @@
               return;
             }
             addSiteStyles(data.styles || []);
+            var pageChanged = data.path !== currentPage || !previewLoaded;
+            currentPage = data.path || "/en/";
             el("sitePreview").innerHTML = data.html;
+            previewLoaded = true;
+            showCurrentPage(data.title);
             markSitePreview();
+            if (pageChanged) { el("previewPane").scrollTop = 0; }
           })
           .catch(function () {
             el("sitePreview").innerHTML = '<p class="site-loading">Could not load the MercyMed site from app.py.</p>';
           });
+      }
+
+      // Open another English page of the team site in the preview
+      function goToPage(path) {
+        currentPage = path;
+        renderSitePreview();
+      }
+
+      // Show which page is open: heading, page buttons and the "Open this page live" link
+      function showCurrentPage(title) {
+        var label = "Home";
+        var buttons = document.querySelectorAll(".page-btn");
+        for (var i = 0; i < buttons.length; i++) {
+          var match = buttons[i].getAttribute("data-page") === currentPage;
+          buttons[i].classList.toggle("is-active", match);
+          if (match) { label = buttons[i].textContent; }
+        }
+        if (currentPage !== "/en/" && !pageHasButton(currentPage)) {
+          label = String(title || "").split("|")[0].split("·")[0].trim() || currentPage;
+        }
+        el("previewTitle").textContent = "Your MercyMed Website: " + label;
+        el("liveSiteLink").setAttribute("href", currentPage);
+      }
+
+      function pageHasButton(path) {
+        return document.querySelector('.page-btn[data-page="' + path + '"]') !== null;
+      }
+
+      // Does the open page show this section? If not, open the page where it lives.
+      function openPageFor(tab) {
+        if (!previewLoaded) { return; }
+        var section = tab === "hours" ? "openingHours" : tab;
+        if (el("sitePreview").querySelector('.cms-editable[data-cms-section="' + section + '"]')) { return; }
+        goToPage(SECTION_PAGE[tab]);
       }
 
       // Load the team site's own CSS files once, before cms.css, so the site looks like itself
@@ -731,13 +791,16 @@
         }
       }
 
-      // A click on the site: open that item in the editor. Links and forms do nothing here.
+      // A click on the site: an editable item opens in the editor; a link to another
+      // English page opens that page here in the preview. Forms and other links do nothing.
       function onSitePreviewClick(event) {
         var link = event.target.closest("a, button, summary");
         if (link) { event.preventDefault(); }
-        if (!panelOpen) { return; }
-        var node = event.target.closest(".cms-editable");
-        if (!node) { return; }
+        var node = panelOpen ? event.target.closest(".cms-editable") : null;
+        if (!node) {
+          followPreviewLink(link);
+          return;
+        }
         var section = node.getAttribute("data-cms-section");
         var id = node.getAttribute("data-cms-id");
         setPanelOpen(true);
@@ -750,6 +813,19 @@
         } else {
           setActiveTab(section);
           selectSimple(section, id);
+        }
+      }
+
+      // Follow a link inside the preview: English pages open here, the rest stay closed
+      function followPreviewLink(link) {
+        if (!link || link.tagName !== "A") { return; }
+        var href = link.getAttribute("href") || "";
+        if (href.indexOf("/en/") === 0) {
+          var path = href.split("#")[0].split("?")[0];
+          if (path.charAt(path.length - 1) !== "/") { path += "/"; }
+          goToPage(path);
+        } else if (href.indexOf("/ru/") === 0 || href.indexOf("/ky/") === 0) {
+          showAlert("panelErrorBox", "The CMS edits the English pages. The Russian and Kyrgyz pages stay as the team made them.");
         }
       }
 
@@ -1285,18 +1361,24 @@
       // Wire events
       el("togglePanelBtn").addEventListener("click", function () { setPanelOpen(!panelOpen); });
       el("sitePreview").addEventListener("click", onSitePreviewClick);
+      var pageButtons = document.querySelectorAll(".page-btn");
+      for (var p = 0; p < pageButtons.length; p++) {
+        pageButtons[p].addEventListener("click", function (event) {
+          goToPage(event.currentTarget.getAttribute("data-page"));
+        });
+      }
       el("sitePreview").addEventListener("submit", function (event) { event.preventDefault(); });
       el("closePanelBtn").addEventListener("click", function () { setPanelOpen(false); });
-      el("tabHoursBtn").addEventListener("click", function () { setActiveTab("hours"); });
-      el("tabTeamBtn").addEventListener("click", function () { setActiveTab("team"); });
-      el("tabServicesBtn").addEventListener("click", function () { setActiveTab("services"); });
-      el("tabFaqBtn").addEventListener("click", function () { setActiveTab("faq"); });
-      el("tabAnnouncementsBtn").addEventListener("click", function () { setActiveTab("announcements"); });
+      el("tabHoursBtn").addEventListener("click", function () { setActiveTab("hours"); openPageFor("hours"); });
+      el("tabTeamBtn").addEventListener("click", function () { setActiveTab("team"); openPageFor("team"); });
+      el("tabServicesBtn").addEventListener("click", function () { setActiveTab("services"); openPageFor("services"); });
+      el("tabFaqBtn").addEventListener("click", function () { setActiveTab("faq"); openPageFor("faq"); });
+      el("tabAnnouncementsBtn").addEventListener("click", function () { setActiveTab("announcements"); openPageFor("announcements"); });
 
-      el("previewAddHoursBtn").addEventListener("click", startNewHoursRow);
-      el("panelAddHoursBtn").addEventListener("click", startNewHoursRow);
-      el("previewAddTeamBtn").addEventListener("click", startNewTeamCard);
-      el("panelAddTeamBtn").addEventListener("click", startNewTeamCard);
+      el("previewAddHoursBtn").addEventListener("click", function () { startNewHoursRow(); openPageFor("hours"); });
+      el("panelAddHoursBtn").addEventListener("click", function () { startNewHoursRow(); openPageFor("hours"); });
+      el("previewAddTeamBtn").addEventListener("click", function () { startNewTeamCard(); openPageFor("team"); });
+      el("panelAddTeamBtn").addEventListener("click", function () { startNewTeamCard(); openPageFor("team"); });
 
       el("hrsClosedToggleBtn").addEventListener("click", function () {
         hrsClosedDraft = !hrsClosedDraft;
@@ -1316,8 +1398,8 @@
       for (var sectionKey in SIMPLE_SECTIONS) {
         (function (key) {
           var conf = SIMPLE_SECTIONS[key];
-          el("previewAdd" + capitalize(key) + "Btn").addEventListener("click", function () { startNewSimple(key); });
-          el("panelAdd" + capitalize(key) + "Btn").addEventListener("click", function () { startNewSimple(key); });
+          el("previewAdd" + capitalize(key) + "Btn").addEventListener("click", function () { startNewSimple(key); openPageFor(key); });
+          el("panelAdd" + capitalize(key) + "Btn").addEventListener("click", function () { startNewSimple(key); openPageFor(key); });
           el(conf.prefix + "SaveBtn").addEventListener("click", function () { saveSimple(key); });
           el(conf.prefix + "CancelBtn").addEventListener("click", function () { startNewSimple(key); });
           el(conf.prefix + "RemoveBtn").addEventListener("click", function () { removeSimple(key); });
