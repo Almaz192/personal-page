@@ -1179,6 +1179,30 @@ def _repair_json_text(text: str) -> str:
     return _TRAILING_COMMA.sub(r"\1", fixed)
 
 
+def _candidate_objects(text: str) -> list[dict[str, Any]]:
+    """Every top-level JSON object in the text that carries an "ok" field, in order.
+
+    When Gemini is busy the SDK retries a step, and the text can then hold a cut-off
+    first answer followed by the full second answer. Reading each object on its own
+    lets us skip the broken piece and keep the complete one.
+    """
+    decoder = json.JSONDecoder(strict=False)
+    found: list[dict[str, Any]] = []
+    pos = text.find("{")
+    while pos != -1:
+        try:
+            obj, end = decoder.raw_decode(text, pos)
+        except json.JSONDecodeError:
+            pos = text.find("{", pos + 1)
+            continue
+        if isinstance(obj, dict) and "ok" in obj:
+            found.append(obj)
+            pos = text.find("{", end)
+        else:
+            pos = text.find("{", pos + 1)
+    return found
+
+
 def _extract_json_object(raw: str) -> dict[str, Any]:
     text = _json_candidate(raw)
     # strict=False: the model sometimes puts raw line breaks or tabs inside a
@@ -1186,10 +1210,13 @@ def _extract_json_object(raw: str) -> dict[str, Any]:
     try:
         parsed = json.loads(text, strict=False)
     except json.JSONDecodeError as first_error:
-        try:
-            parsed = json.loads(_repair_json_text(text), strict=False)
-        except json.JSONDecodeError:
-            raise first_error
+        objects = _candidate_objects(text) or _candidate_objects(_repair_json_text(text))
+        if not objects:
+            try:
+                objects = [json.loads(_repair_json_text(text), strict=False)]
+            except json.JSONDecodeError:
+                raise first_error
+        parsed = objects[-1]
     if not isinstance(parsed, dict):
         raise ValueError("AI response was not a JSON object.")
     return parsed
@@ -1240,7 +1267,12 @@ async def _run_antigravity_proposal(prompt: str, current_state: dict[str, Any]) 
         except (ValueError, json.JSONDecodeError) as exc:
             last_error = exc
             parsed = None
-            print(f"[MercyMed CMS] AI answer {attempt + 1} was not usable JSON: {exc}", file=sys.stderr)
+            snippet = raw_text if len(raw_text) <= 400 else raw_text[:200] + " ... " + raw_text[-200:]
+            print(
+                f"[MercyMed CMS] AI answer {attempt + 1} was not usable JSON ({len(raw_text)} chars): {exc} | "
+                + snippet.replace("\n", " "),
+                file=sys.stderr,
+            )
             message = (
                 base_message
                 + "\n\nYOUR PREVIOUS ANSWER COULD NOT BE READ AS JSON "
