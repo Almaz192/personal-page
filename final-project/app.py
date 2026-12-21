@@ -1151,7 +1151,9 @@ def _extract_json_object(raw: str) -> dict[str, Any]:
     end = text.rfind("}")
     if start == -1 or end == -1 or end <= start:
         raise ValueError("AI response did not contain a JSON object.")
-    return json.loads(text[start : end + 1])
+    # strict=False: the model sometimes puts raw line breaks or tabs inside a
+    # JSON string, which plain json.loads rejects as "Invalid control character".
+    return json.loads(text[start : end + 1], strict=False)
 
 
 async def _run_antigravity_proposal(prompt: str, current_state: dict[str, Any]) -> dict[str, Any]:
